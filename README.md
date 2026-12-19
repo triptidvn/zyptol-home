@@ -69,7 +69,7 @@ This uses Microsoft Edge, opens the site at seven screen sizes and saves picture
 
 ## Put it online
 
-The site is exported as plain files and hosted as a free static site. Visitors get it at once, whereas a free Flask server goes to sleep and can take up to a minute to wake.
+The site runs on Render as a Flask web service. `render.yaml` holds all the settings.
 
 **1. GitHub.** Create an empty repository named `zyptol-home` at https://github.com/new (no README). Then:
 
@@ -80,9 +80,9 @@ git push -u origin main
 
 A browser window opens for you to sign in.
 
-**2. Render.** Sign in at https://dashboard.render.com with GitHub. Choose *New > Blueprint*, pick the repository and confirm. `render.yaml` holds all settings. When asked for `SITE_URL`, enter `https://zyptol-home.onrender.com`.
+**2. Render.** Sign in at https://dashboard.render.com with GitHub. Choose *New > Blueprint*, pick the repository and confirm. Render installs `requirements.txt` and starts the app with Gunicorn. HTTPS is automatic.
 
-**3. Check the address.** If Render gives you a different address, change `SITE_URL` under *Environment* and redeploy. HTTPS is automatic.
+**3. Site address.** Nothing to set: Render tells the app its own address. Add `SITE_URL` under *Environment* only when you connect a custom domain, for example `https://www.example.com`.
 
 **4. Test the live site.**
 
@@ -90,4 +90,4 @@ A browser window opens for you to sign in.
 .\.venv\Scripts\python tests\test_site.py https://zyptol-home.onrender.com
 ```
 
-**To run Flask itself on a server instead**, use a Python web service with the build command `pip install -r requirements.txt` and the start command in `Procfile`. Choose this once the site needs a database or payments.
+**Good to know.** Render's free web service sleeps after 15 minutes without visitors, and the next visit can take about a minute to load. Before launch, Zyptol can move to a paid plan, or host the site as plain files, which never sleep: `freeze.py` exports them to `dist/` (set `SITE_URL` first).

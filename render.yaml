@@ -1,20 +1,14 @@
-# Render blueprint: free static site with HTTPS. Python builds the pages, then plain files are served.
+# Render blueprint: Flask web service run by Gunicorn. HTTPS is automatic.
 services:
   - type: web
-    runtime: static
     name: zyptol-home
-    buildCommand: pip install -r requirements.txt && python freeze.py
-    staticPublishPath: ./dist
-    headers:
-      - path: /*
-        name: X-Content-Type-Options
-        value: nosniff
-      - path: /*
-        name: Referrer-Policy
-        value: strict-origin-when-cross-origin
-      - path: /static/*
-        name: Cache-Control
-        value: public, max-age=2592000
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 2 --threads 4
+    healthCheckPath: /
     envVars:
-      - key: SITE_URL
-        sync: false
+      - key: PYTHON_VERSION
+        value: 3.12.10
+# SITE_URL is optional. Render supplies the onrender.com address by itself
+# (RENDER_EXTERNAL_URL). Add SITE_URL in the dashboard only for a custom domain.
