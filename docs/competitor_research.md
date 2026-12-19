@@ -1,53 +1,61 @@
 # Competitor research
 
-Reviewed on 19 December 2026, before the final layout was set. Each homepage was opened at desktop (1440 x 900) and mobile (390 x 844) sizes, and its text and styles were inspected.
+Date: 19 December 2026
 
-**What was not reviewed.** Individual product pages could not be studied. Koparo and Beco refused automated requests for theirs (HTTP 429), and no Herbocleanz product page was opened. Notes on product descriptions come from homepage cards only. The brief spells the third brand "Herbocleans"; the site itself uses "Herbocleanz".
+The homepages of Koparo, Beco and Herbocleanz were checked in desktop size (1440 x 900) and mobile size (390 x 844).
 
-## 1. Koparo (koparoclean.com)
+**Limitation:** only the homepages are covered. The Koparo and Beco product pages did not open during the review (error 429, too many requests), and no Herbocleanz product page was checked. So the points about product descriptions are based on the homepage cards.
 
-| # | Observation | What it means for Zyptol Home |
-|---|---|---|
-| 1 | Seven round category pictures sit directly under the menu, so shoppers can jump to a need at once. | Our hero is followed by a five-product strip, each linked to its card. |
-| 2 | The hero is a bright green scene with bottles on round wooden podiums and a large claim: "Switch to toxin free cleaning". | Bottles in a real setting look better than cut-outs. We use home scenes, not podiums, and make no such claim. |
-| 3 | Poppins throughout, with soft cream product cards and black pill buttons. It feels friendly and is easy to read. | One clean typeface across the site, with one clear button style. |
-| 4 | Cards carry rating, price, discount and several size options. Useful in a shop, but dense. | Before launch, a card needs only image, name, purpose and one button. |
-| 5 | The page is very long (about 14,000 px on desktop), the same items appear in several rows, and some counters in the page text read "000 +". | Each product appears once in the showcase. We publish no numbers that are not confirmed. |
+## 1. Koparo
 
-## 2. Beco (letsbeco.com)
+Website: https://koparoclean.com/
 
-| # | Observation | What it means for Zyptol Home |
-|---|---|---|
-| 1 | A strict black and neon green identity is used everywhere, so it is recognisable in a second. | Commit to one palette. Ours is forest, leaf, sage and cream, led by the greens in the Zyptol logo. |
-| 2 | Cards follow one format: picture, name, short benefit, price and a full-width button. | All five of our cards share one image ratio, text order and full-width button. |
-| 3 | On mobile, a bottom bar keeps Home, Deals and WhatsApp within thumb reach. | A WhatsApp button stays in reach on every screen. |
-| 4 | "Enterprise & B2B" has its own place in the main menu. | Business Solutions and Brand Partnerships each have a menu item, section and message. |
-| 5 | Several offers compete at once (Buy 2 Get 2, Buy 4 Pay for 2, a seasonal sale), and the hero rotates. | One still hero, one message and one main action. |
+1. Round category pictures are placed just below the menu, so it is quick to find a product type.
+2. The hero is bright green with the bottles on wooden stands and one big headline.
+3. It uses the Poppins font, cream cards and black buttons. The text is easy to read.
+4. Product cards show reviews, price, discount and sizes. This is useful for a shop but looks crowded.
+5. The homepage is very long and some products are repeated. Some counters in the page text show "000 +".
 
-## 3. Herbocleanz (herbocleanz.com)
+**Used in our website:** a strip of five products just below the hero, and simple cards with only the details needed before launch.
 
-| # | Observation | What it means for Zyptol Home |
-|---|---|---|
-| 1 | Colour-coded bottles share one shape and label layout, so the range reads as a family. | Our illustrative range shares one label system, with a colour and line motif for each product. |
-| 2 | The hero names the places it covers ("From floors & bathrooms to fabrics, kitchens"), so the offer is clear at once. | Our introduction names floors, bathrooms, kitchens, glass and hands. |
-| 3 | "Shop by Concern" starts from the customer's problem, not the product name. | Every card has a "Made for" line that states its use. |
-| 4 | Cream sections between green ones give the eye a rest. Cabin is the main typeface. | Section backgrounds change with the story: sage for products, forest for launch, beige for partners. |
-| 5 | Leftover theme text ("Your Product Name"), an auto-playing video pop-up and a comparison table with unsourced claims weaken trust. | No placeholder text, no pop-ups and no comparison with other brands. |
+## 2. Beco
 
-## Answers to the brief's questions
+Website: https://www.letsbeco.com/
 
-- **What makes the homepages attractive?** Large product scenes in natural light, with bottles that clearly belong together.
-- **How do they showcase products?** In repeated card rows built for buying: ratings, prices, sizes and "Add to cart".
-- **How do they communicate identity?** Through colour first. Beco is the most distinctive; Koparo and Herbocleanz look closer to each other.
-- **Which colours and typefaces?** Koparo: green, cream and pastel accents in Poppins. Beco: black and neon green in Montserrat. Herbocleanz: forest green, lime and cream in Cabin.
-- **How do they encourage exploring?** Category shortcuts, "shop by concern" groups and deals.
-- **What makes them look professional?** Consistent photography and card layouts. Clutter and leftover text have the opposite effect.
+1. Black and neon green are used everywhere, so the brand is easy to recognise.
+2. All product cards follow the same layout with a full-width button.
+3. On mobile there is a bottom bar with Home, Deals and WhatsApp.
+4. The menu has a separate "Enterprise & B2B" link.
+5. Many offers are shown together, so it is hard to know where to look first.
 
-## How Zyptol Home is different
+**Used in our website:** one fixed colour palette, the same layout for all five cards, a WhatsApp button that is always visible, and separate menu links for business customers and brand partners.
 
-1. **Rooms, not podiums.** Each product is shown where it would be used, in the same warm window light.
-2. **Calm, not discount-led.** There are no badges, pop-ups or rotating banners.
-3. **Honest by design.** The site says what each product is for and leaves out anything unconfirmed.
-4. **A pre-launch journey.** Choose a product, open WhatsApp, send a ready-made message.
+## 3. Herbocleanz
 
-No competitor text, image, layout or brand element was copied.
+Website: https://herbocleanz.com/
+
+1. The bottles have different colours but the same label style, so they look like one range.
+2. The hero tells you which areas of the home the products are for.
+3. "Shop by Concern" lets people choose by problem, such as floor stains or hard water.
+4. Cream and green sections alternate, which makes the page easier on the eyes.
+5. Some sample text from the theme is still visible ("Your Product Name"), and a video pop-up covers part of the page. This looks less professional.
+
+**Used in our website:** one label style with a different colour for each product, a "Made for" line on every card, and no pop-ups or leftover text.
+
+## Comparison
+
+| | Koparo | Beco | Herbocleanz |
+|---|---|---|---|
+| Main colours | Green, cream, pastels | Black, neon green | Dark green, lime, cream |
+| Font | Poppins | Montserrat | Cabin |
+| Best point | Easy category links | Strong brand identity | Matching product range |
+| Weak point | Long, repeated sections | Too many offers | Leftover theme text |
+
+## What we did differently
+
+- The products are shown inside home scenes, not on stands.
+- There are no discounts, pop-ups or sliding banners.
+- The website only says what each product is used for. It does not make claims that are not confirmed.
+- The main action is simple: choose a product and send a WhatsApp message.
+
+No text, image or design was copied from these websites.

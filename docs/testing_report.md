@@ -13,7 +13,7 @@
 | Firefox | 37 of 37 checks passed |
 | WebKit (the engine behind Safari) | 37 of 37 checks passed on the second run |
 
-On the first WebKit run, one room picture had not finished loading. It loaded in five of five repeat visits, all 76 published image files open correctly, and the full second run passed. We treat it as a one-off network delay on the free hosting plan.
+In the first WebKit run, one picture did not finish loading. It loaded correctly in five more visits, and the second full run passed. All 76 image files on the live website open correctly. It was most likely a network delay.
 
 The checks are in `tests/test_site.py` and can be repeated at any time. Screen sizes tested: 360, 390, 768, 1024, 1280, 1440 and 1920 px wide. These were browser windows of those sizes, not physical phones or tablets.
 
@@ -25,9 +25,9 @@ The checks are in `tests/test_site.py` and can be repeated at any time. Screen s
 | Downloaded at first load | 114 KB | 209 KB |
 | Layout movement (CLS) | 0 | 0 |
 
-Measured three times on the live website in Chromium. The phone figures were 4.6, 1.7 and 1.6 s. These runs do not include waking the site: on the free plan it sleeps after 15 minutes without visitors, and the next visit can take about a minute.
+Tested three times on the live website in Chromium. The phone results were 4.6, 1.7 and 1.6 s. The free hosting plan sleeps after 15 minutes without visitors, so the first visit after that can take about a minute. That waiting time is not included here.
 
-Text over the hero photograph has a contrast of at least 7.9:1 at the six desktop and tablet sizes measured. The accessibility guideline (WCAG AA) asks for 4.5:1.
+The text on the hero image has a contrast of at least 7.9:1 on the six desktop and tablet sizes checked. The recommended minimum (WCAG AA) is 4.5:1.
 
 ## Problems found and fixed
 
