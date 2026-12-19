@@ -1,0 +1,28 @@
+<section class="band products" id="products">
+  <div class="wrap">
+    <div class="head">
+      <h2>Five products. One for each everyday job.</h2>
+      <p>Choose the one you need and pre-book it on WhatsApp. The message is already written for you.</p>
+    </div>
+    <ul class="grid">
+      {% for p in content.PRODUCTS %}
+      <li class="card" id="{{ p.slug }}">
+        <div class="card-img">{{ ui.img(p.image, p.alt, '(max-width: 620px) 100vw, (max-width: 1000px) 50vw, 440px') }}</div>
+        <div class="card-body">
+          <h3>{{ p.name }}</h3>
+          <p>{{ p.intro }}</p>
+          <p class="use"><strong>Made for</strong> {{ p.use }}</p>
+          {{ ui.wa_button(wa.products[p.slug], 'Pre-book Now', 'btn btn-full', 'Pre-book Now: ' ~ p.name ~ ' on WhatsApp') }}
+        </div>
+      </li>
+      {% endfor %}
+      <li class="card card-all">
+        <h3>Setting up the whole home?</h3>
+        <p>Ask about all five in one message.</p>
+        <ul>{% for p in content.PRODUCTS %}<li>{{ p.name }}</li>{% endfor %}</ul>
+        {{ ui.wa_button(wa.range, 'Pre-book all five', 'btn btn-light btn-full') }}
+      </li>
+    </ul>
+    <p class="note">Product visuals are illustrative. Final packaging may look different.</p>
+  </div>
+</section>

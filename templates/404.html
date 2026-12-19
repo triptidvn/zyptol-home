@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}Page not found | Zyptol Home{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<section class="band missing wrap">
+  <h1>This page has been tidied away.</h1>
+  <p class="lead">The link may be old or mistyped. Everything about Zyptol Home is on the main page.</p>
+  <a class="btn" href="{{ url_for('home') }}">Go to the homepage</a>
+</section>
+{% endblock %}

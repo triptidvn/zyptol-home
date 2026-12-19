@@ -1,0 +1,22 @@
+{% set home = url_for('home') %}
+<footer class="foot">
+  <div class="wrap foot-grid">
+    <div class="foot-brand">
+      {{ ui.logo(176) }}
+      <p>Nature-inspired cleaning products for everyday homes, launching {{ cfg.LAUNCH_LABEL }}.</p>
+      {{ ui.wa_button(wa.general, 'Chat on WhatsApp', 'btn btn-s') }}
+    </div>
+    <nav aria-label="Explore"><h2>Explore</h2><ul>
+      {% for id, text in [('home','Home'),('about','About'),('approach','Our Approach'),('sustainability','Sustainability'),('contact','Contact')] %}<li><a href="{{ home }}#{{ id }}">{{ text }}</a></li>{% endfor %}
+    </ul></nav>
+    <nav aria-label="Products"><h2>Products</h2><ul>
+      {% for p in content.PRODUCTS %}<li><a href="{{ home }}#{{ p.slug }}">{{ p.name }}</a></li>{% endfor %}
+    </ul></nav>
+    <nav aria-label="Work with us"><h2>Work with us</h2><ul>
+      <li><a href="{{ home }}#business">Business Solutions</a></li><li><a href="{{ home }}#partnerships">Brand Partnerships</a></li>
+      {% for name, url in cfg.SOCIAL_LINKS.items() %}<li><a href="{{ url }}" target="_blank" rel="noopener">{{ name }}</a></li>{% endfor %}
+    </ul></nav>
+  </div>
+  <div class="wrap foot-end"><p>&copy; {{ cfg.LAUNCH_AT[:4] }} Zyptol Home. All rights reserved.</p><p>All product and packaging visuals on this site are illustrative.</p></div>
+</footer>
+<a class="float" href="{{ wa.general }}" target="_blank" rel="noopener" aria-label="Chat with Zyptol Home on WhatsApp"><svg class="ico" aria-hidden="true"><use href="#i-wa"/></svg></a>

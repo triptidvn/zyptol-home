@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block schema %}
+<script type="application/ld+json">
+{{ {"@context": "https://schema.org", "@type": "WebSite", "name": cfg.BRAND_NAME, "url": site_url ~ "/", "inLanguage": "en-IN",
+    "publisher": {"@type": "Organization", "name": cfg.BRAND_NAME, "url": site_url ~ "/", "logo": site_url ~ asset('images/logo/zyptol-homes.png')}}|tojson }}
+</script>
+{% endblock %}
+{% block content %}
+{% include 'partials/hero.html' %}
+{% include 'partials/about.html' %}
+{% include 'partials/products.html' %}
+{% include 'partials/countdown.html' %}
+{% include 'partials/values.html' %}
+{% include 'partials/sustainability.html' %}
+{% include 'partials/business.html' %}
+{% include 'partials/partnerships.html' %}
+{% include 'partials/contact.html' %}
+{% endblock %}

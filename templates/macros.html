@@ -1,0 +1,15 @@
+{# Responsive image. `key` is an entry in static/images/manifest.json #}
+{% macro srcset(key) %}{% for w in images[key].widths %}{{ asset('images/' ~ key ~ '-' ~ w ~ '.webp') }} {{ w }}w{{ ', ' if not loop.last }}{% endfor %}{% endmacro %}
+
+{% macro img(key, alt, sizes='100vw', eager=False, cls='') %}
+{% set i = images[key] %}
+<img {% if cls %}class="{{ cls }}" {% endif %}src="{{ asset('images/' ~ key ~ '-' ~ (i.widths|select('le', 1200)|max) ~ '.webp') }}" srcset="{{ srcset(key) }}" sizes="{{ sizes }}" width="{{ i.w }}" height="{{ i.h }}" alt="{{ alt }}" {% if eager %}fetchpriority="high"{% else %}loading="lazy" decoding="async"{% endif %}>
+{% endmacro %}
+
+{% macro wa_button(href, text, cls='btn', label=None) %}
+<a class="{{ cls }}" href="{{ href }}" target="_blank" rel="noopener"{% if label %} aria-label="{{ label }}"{% endif %}><svg class="ico" aria-hidden="true"><use href="#i-wa"/></svg>{{ text }}</a>
+{% endmacro %}
+
+{% macro logo(w, eager=False) %}
+<img src="{{ asset('images/logo/zyptol-homes' ~ ('-small' if w < 111 else '') ~ '.webp') }}" width="{{ w }}" height="{{ (w * 245 / 440)|round|int }}" alt="Zyptol Homes"{% if not eager %} loading="lazy"{% endif %}>
+{% endmacro %}

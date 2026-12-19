@@ -1,0 +1,14 @@
+<section class="band contact" id="contact">
+  <div class="wrap contact-grid">
+    <div>
+      <h2>Say hello on WhatsApp.</h2>
+      <p class="lead">Pick a topic and the chat opens with a message ready to send.</p>
+      <p class="phone"><a href="{{ wa.general }}" target="_blank" rel="noopener">{{ cfg.WHATSAPP_DISPLAY }}</a></p>
+    </div>
+    <ul class="topics">
+      {% for key, name, text in [('general','General enquiry','Questions about the brand or range'),('prebook','Product pre-booking','Register your interest before launch'),('business','Business enquiry','Bulk and commercial supply'),('partnership','Advertising partnership','Placements on our packaging')] %}
+      <li><a href="{{ wa[key] }}" target="_blank" rel="noopener"><span><strong>{{ name }}</strong>{{ text }}</span><svg class="ico" aria-hidden="true"><use href="#i-wa"/></svg></a></li>
+      {% endfor %}
+    </ul>
+  </div>
+</section>

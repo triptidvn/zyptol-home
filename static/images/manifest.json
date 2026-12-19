@@ -1,0 +1,160 @@
+{
+ "hero/hero": {
+  "w": 2160,
+  "h": 1215,
+  "widths": [
+   480,
+   800,
+   1200,
+   1600,
+   2160
+  ]
+ },
+ "hero/hero-mobile": {
+  "w": 1080,
+  "h": 945,
+  "widths": [
+   480,
+   800,
+   1080
+  ]
+ },
+ "hero/collection": {
+  "w": 1800,
+  "h": 990,
+  "widths": [
+   480,
+   800,
+   1200,
+   1600,
+   1800
+  ]
+ },
+ "products/natural-floor-cleaner": {
+  "w": 1080,
+  "h": 1350,
+  "widths": [
+   480,
+   800,
+   1080
+  ]
+ },
+ "products/natural-toilet-cleaner": {
+  "w": 1080,
+  "h": 1350,
+  "widths": [
+   480,
+   800,
+   1080
+  ]
+ },
+ "products/natural-dishwash-liquid": {
+  "w": 1080,
+  "h": 1350,
+  "widths": [
+   480,
+   800,
+   1080
+  ]
+ },
+ "products/natural-glass-cleaner": {
+  "w": 1080,
+  "h": 1350,
+  "widths": [
+   480,
+   800,
+   1080
+  ]
+ },
+ "products/natural-hand-wash": {
+  "w": 1080,
+  "h": 1350,
+  "widths": [
+   480,
+   800,
+   1080
+  ]
+ },
+ "lifestyle/living-room": {
+  "w": 1620,
+  "h": 1080,
+  "widths": [
+   480,
+   800,
+   1200,
+   1600,
+   1620
+  ]
+ },
+ "lifestyle/kitchen": {
+  "w": 1350,
+  "h": 1080,
+  "widths": [
+   480,
+   800,
+   1200,
+   1350
+  ]
+ },
+ "lifestyle/bathroom": {
+  "w": 1350,
+  "h": 1080,
+  "widths": [
+   480,
+   800,
+   1200,
+   1350
+  ]
+ },
+ "sustainability/botanical": {
+  "w": 1620,
+  "h": 1080,
+  "widths": [
+   480,
+   800,
+   1200,
+   1600,
+   1620
+  ]
+ },
+ "sustainability/water": {
+  "w": 1620,
+  "h": 900,
+  "widths": [
+   480,
+   800,
+   1200,
+   1600,
+   1620
+  ]
+ },
+ "partnerships/packaging": {
+  "w": 1350,
+  "h": 1080,
+  "widths": [
+   480,
+   800,
+   1200,
+   1350
+  ]
+ },
+ "partnerships/ad-placement": {
+  "w": 1080,
+  "h": 1350,
+  "widths": [
+   480,
+   800,
+   1080
+  ]
+ },
+ "partnerships/brand-partners": {
+  "w": 1440,
+  "h": 990,
+  "widths": [
+   480,
+   800,
+   1200,
+   1440
+  ]
+ }
+}

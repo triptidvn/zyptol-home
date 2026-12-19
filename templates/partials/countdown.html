@@ -1,0 +1,20 @@
+<section class="launch" id="launch" aria-labelledby="launch-h">
+  {{ ui.img('hero/collection', 'Illustrative line-up of the five Zyptol Homes products on a stone ledge against a deep green wall', '100vw') }}
+  <div class="launch-in wrap">
+    <div class="count count-lg" data-countdown="{{ cfg.LAUNCH_AT }}">
+      <h2 class="count-label" id="launch-h">Arriving {{ cfg.LAUNCH_LABEL }}</h2>
+      <dl role="timer" hidden>
+        {% for u in ['Days','Hours','Minutes','Seconds'] %}<div><dd data-unit="{{ u|lower }}">00</dd><dt>{{ u }}</dt></div>{% endfor %}
+      </dl>
+    </div>
+    <div class="steps">
+      <h3>How pre-booking works</h3>
+      <ol>
+        <li>Tap Pre-book on the product you like.</li>
+        <li>WhatsApp opens with your message ready. Press send.</li>
+        <li>Ask Zyptol Home about the product and availability in the chat.</li>
+      </ol>
+      <p>No payment is taken on this website.</p>
+    </div>
+  </div>
+</section>
