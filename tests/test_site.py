@@ -155,7 +155,10 @@ def main():
             for y in range(0, height, 600):
                 s.evaluate("y => scrollTo({top: y, behavior: 'instant'})", y)
                 s.wait_for_timeout(60)
-            s.wait_for_load_state("networkidle")
+            try:  # give a slow host time to deliver every picture; missing ones are reported below
+                s.wait_for_function("() => [...document.images].every(i => i.complete && i.naturalWidth)", timeout=15000)
+            except Exception:
+                pass
             info = s.evaluate("""() => {
               const w = document.documentElement.clientWidth;
               return {over: document.documentElement.scrollWidth - w,
@@ -167,18 +170,30 @@ def main():
                   info["over"] <= 0 and not info["imgs"] and not info["small"] and not info["tiny"] and not info["clip"], info)
             if size[0] <= 1180:
                 s.evaluate("scrollTo({top: 0, behavior: 'instant'})")
+                menu = s.locator("#menu")
+
+                def reaches(state):
+                    try:
+                        menu.wait_for(state=state, timeout=5000)
+                        return True
+                    except Exception:
+                        return False
+
                 s.locator(".burger").click()
-                s.wait_for_timeout(400)
-                opened = s.locator("#menu").is_visible()
+                opened = reaches("visible")
+                s.wait_for_function("() => getComputedStyle(document.getElementById('menu')).opacity === '1'")
                 s.screenshot(path=SHOTS / f"{name}-menu.png")
                 s.keyboard.press("Escape")
-                s.wait_for_timeout(400)
-                closed = not s.locator("#menu").is_visible()
+                closed = reaches("hidden")
                 s.locator(".burger").click()
                 s.locator("#menu a[href$='#products']").click()
-                s.wait_for_timeout(1200)
+                closed = reaches("hidden") and closed
+                try:  # wait for smooth scrolling to arrive
+                    s.wait_for_function("() => Math.abs(document.getElementById('products').getBoundingClientRect().top - 72) < 4", timeout=8000)
+                except Exception:
+                    pass
                 top = s.evaluate("document.getElementById('products').getBoundingClientRect().top")
-                check(f"{name}: menu opens, closes with Escape and navigates", opened and closed and not s.locator("#menu").is_visible() and abs(top - 72) < 4, top)
+                check(f"{name}: menu opens, closes with Escape and navigates", opened and closed and abs(top - 72) < 4, top)
             s.evaluate("scrollTo({top: 0, behavior: 'instant'})")
             s.add_style_tag(content=".rise img{animation:none!important}.nav,.values-side{position:static!important}.float{display:none!important}")
             s.screenshot(path=SHOTS / f"{name}-full.png", full_page=True)

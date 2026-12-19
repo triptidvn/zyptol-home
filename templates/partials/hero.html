@@ -1,8 +1,4 @@
 <section class="hero" id="home">
-  <picture>
-    <source media="(max-width: 1000px), (max-aspect-ratio: 1/1)" type="image/webp" srcset="{{ ui.srcset('hero/hero-mobile') }}" sizes="100vw" width="{{ images['hero/hero-mobile'].w }}" height="{{ images['hero/hero-mobile'].h }}">
-    {{ ui.img('hero/hero', 'Illustrative view of the five Zyptol Homes launch products on an oak counter, with window light on a sage green wall', '100vw', True) }}
-  </picture>
   <div class="hero-copy">
     <h1><span>Everyday cleaning.</span> A more thoughtful choice.</h1>
     <p class="lead">Zyptol Home is a nature-inspired range of cleaning products for floors, bathrooms, kitchens, glass and hands.</p>
@@ -12,11 +8,15 @@
     </div>
     <div class="count" data-countdown="{{ cfg.LAUNCH_AT }}">
       <p class="count-label">Launching {{ cfg.LAUNCH_LABEL }}</p>
-      <dl role="timer" hidden>
-        {% for u in ['Days','Hours','Minutes','Seconds'] %}<div><dd data-unit="{{ u|lower }}">00</dd><dt>{{ u }}</dt></div>{% endfor %}
+      <dl role="timer">
+        {% for u in ['Days','Hours','Minutes','Seconds'] %}<div><dd data-unit="{{ u|lower }}">--</dd><dt>{{ u }}</dt></div>{% endfor %}
       </dl>
     </div>
   </div>
+  <picture>
+    <source media="(max-width: 1000px), (max-aspect-ratio: 1/1)" type="image/webp" srcset="{{ ui.srcset('hero/hero-mobile') }}" sizes="100vw" width="{{ images['hero/hero-mobile'].w }}" height="{{ images['hero/hero-mobile'].h }}">
+    {{ ui.img('hero/hero', 'Illustrative view of the five Zyptol Homes launch products on an oak counter, with window light on a sage green wall', '100vw', True) }}
+  </picture>
 </section>
 <nav class="strip" aria-label="Launch products">
   <ul>

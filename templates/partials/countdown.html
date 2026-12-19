@@ -3,8 +3,8 @@
   <div class="launch-in wrap">
     <div class="count count-lg" data-countdown="{{ cfg.LAUNCH_AT }}">
       <h2 class="count-label" id="launch-h">Arriving {{ cfg.LAUNCH_LABEL }}</h2>
-      <dl role="timer" hidden>
-        {% for u in ['Days','Hours','Minutes','Seconds'] %}<div><dd data-unit="{{ u|lower }}">00</dd><dt>{{ u }}</dt></div>{% endfor %}
+      <dl role="timer">
+        {% for u in ['Days','Hours','Minutes','Seconds'] %}<div><dd data-unit="{{ u|lower }}">--</dd><dt>{{ u }}</dt></div>{% endfor %}
       </dl>
     </div>
     <div class="steps">

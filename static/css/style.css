@@ -106,7 +106,7 @@ dt { font-weight: 600; color: var(--forest); }
 .strip img { width: 54px; height: 66px; object-fit: cover; object-position: 50% 60%; border-radius: 10px; }
 @media (max-width: 1500px) { .strip ul { padding-right: 88px; } } /* clear of the floating button */
 @media (max-width: 1000px), (max-aspect-ratio: 1/1) {
-  .hero { display: flex; flex-direction: column-reverse; min-height: 0; background: var(--sage); }
+  .hero { display: flex; flex-direction: column; min-height: 0; background: var(--sage); }
   .hero picture { position: static; height: auto; }
   .hero picture img { position: static; height: auto; aspect-ratio: 8 / 7; object-fit: cover; object-position: 50% 60%; }
   .hero-copy { padding-block: 36px 32px; }
