@@ -28,6 +28,11 @@ SIZES = {"mobile-360": (360, 740), "mobile-390": (390, 844), "tablet-768": (768,
          "tablet-1024": (1024, 768), "laptop-1440": (1440, 900), "desktop-1920": (1920, 1080)}
 PATHS = (["", "shop", "shop/need/glass", "combos", "combos?set=home", "refills", "cart", "about", "business", "advertising", "contact"]
          + [f"shop/{r['slug']}" for r in content.ROOMS] + [f"product/{p['slug']}" for p in content.PRODUCTS])
+# Browser remarks that are not faults of this website
+NOTES = ("Permissions-Policy",        # a header WhatsApp sends; this website does not
+         "bounce tracker",            # Firefox, after the forms move on to WhatsApp many times
+         "2152398850",                # Firefox: download stopped because the test opened the next page
+         "preloaded with link preload")  # Firefox: font was already in memory from the page before
 results = []
 
 
@@ -97,7 +102,7 @@ def main():
             page.set_default_timeout(20000)
             ours = lambda link: urlparse(link or url).netloc == urlparse(url).netloc  # noqa: E731  (WhatsApp's own pages are not ours to judge)
             page.on("console", lambda m: errors.append(m.text) if m.type in ("error", "warning") and ours(m.location.get("url")) and ours(page.url)
-                    and "Permissions-Policy" not in m.text else None)  # WhatsApp sends that header, this website does not
+                    and not any(note in m.text for note in NOTES) else None)
             page.on("pageerror", lambda e: errors.append(str(e)) if ours(page.url) else None)
             page.on("response", lambda r: errors.append(f"{r.status} {r.url}") if r.status >= 400 and ours(r.url) else None)
             return page

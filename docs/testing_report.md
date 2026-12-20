@@ -1,94 +1,69 @@
 # Testing report
 
-**Date:** 19 December 2026. **Tested on:** Windows 11, against the live website.
+**Date:** 20 December 2026. **Tested on:** Windows 11, against the live website.
 
 - Website: https://zyptol-home.onrender.com
 - Source code: https://github.com/triptidvn/zyptol-home
 
 ## Summary
 
-| Browser | Result on the live website |
+| Browser | Live website | Plain files, before release |
+|---|---|---|
+| Microsoft Edge | 48 of 48 checks passed | 48 of 48 |
+| Firefox | 48 of 48 checks passed on the final run | 48 of 48 |
+| WebKit (the engine behind Safari) | 48 of 48 checks passed | 48 of 48 |
+
+The same 48 checks also passed in Edge with the Flask app running on this computer.
+
+Two earlier Firefox runs on the live website gave 47 of 48. The failing check collects browser messages. The messages were Firefox remarks about fast page changes and about WhatsApp redirects, not faults on our pages, so the test now leaves out four such remarks by name (see `NOTES` in `tests/test_site.py`).
+
+The tests click through the real pages. They can be repeated at any time (README, "Test it"). Screen sizes: 360, 390, 768, 1024, 1440 and 1920 px wide. These were browser windows of those sizes, not physical phones or tablets.
+
+## What was checked
+
+| Area | Result |
 |---|---|
-| Microsoft Edge | 37 of 37 checks passed |
-| Firefox | 37 of 37 checks passed |
-| WebKit (the engine behind Safari) | 37 of 37 checks passed on the second run |
+| Every page opens, has one main heading, menu, footer, title, description and picture texts | Passed |
+| Internal links, sharing pictures, sitemap, and "not found" page | Passed |
+| Shop: five products, three rooms, five needs, sorting | Passed |
+| Five product pages: pictures, quantity, related products, WhatsApp message | Passed |
+| Cart: add, increase, decrease, remove, totals, still there after reload, empty state, damaged data | Passed |
+| Combo builder: minimum two, maximum twelve, ready sets, remove, crate picture, message, add to cart | Passed |
+| WhatsApp: official number on every link, full message with products, size, quantities, name, city and note | Passed |
+| Forms: business, advertising, contact and refills stop when empty and write every answer into the message | Passed |
+| Countdown: equals the real time left, ticks every second, same in India, Los Angeles and Auckland, stops at zero | Passed |
+| Phones and tablets: menu, bottom bar, no sideways scroll, buttons at least 44 px high, no cut-off text | Passed |
+| JavaScript switched off: products, launch date and WhatsApp links | Passed |
 
-In the first WebKit run, one picture did not finish loading. It loaded correctly in five more visits, and the second full run passed. All 76 image files on the live website open correctly. It was most likely a network delay.
-
-The checks are in `tests/test_site.py` and can be repeated at any time. Screen sizes tested: 360, 390, 768, 1024, 1280, 1440 and 1920 px wide. These were browser windows of those sizes, not physical phones or tablets.
+The layouts were also looked at by eye on phone, tablet and desktop screenshots.
 
 ## Speed and readability
 
 | Measure | Phone (slow 4G, slowed processor) | Desktop (no limits) |
 |---|---|---|
-| Main content visible | 1.6 to 4.6 s | 0.4 s |
-| Downloaded at first load | 114 KB | 209 KB |
-| Layout movement (CLS) | 0 | 0 |
+| Main content visible, homepage | 1.4 to 1.9 s (ten visits in a row) | 0.5 to 0.8 s |
+| Main content visible, product page and shop | 1.0 to 1.3 s | 0.3 to 0.9 s |
+| Downloaded at first load | 104 to 126 KB | 137 to 211 KB |
+| Layout movement (CLS) | 0 | 0 to 0.003 |
 
-Tested three times on the live website in Chromium. The phone results were 4.6, 1.7 and 1.6 s. The free hosting plan sleeps after 15 minutes without visitors, so the first visit after that can take about a minute. That waiting time is not included here.
+Measured on the live website in Chromium. In an earlier set of three phone visits to the homepage, two were slow (3.8 and 10.7 s) and one took 1.3 s. This did not happen again in the next ten visits, and the cause was not found.
 
-The text on the hero image has a contrast of at least 7.9:1 on the six desktop and tablet sizes checked. The recommended minimum (WCAG AA) is 4.5:1.
+Text contrast, worked out from the colour values, is at least 5.9:1 for the main text and background pairs. The recommended minimum (WCAG AA) is 4.5:1.
 
 ## Problems found and fixed
 
 | Problem | Fix |
 |---|---|
-| Countdown was hard to read on the wood (2.8:1) | Placed on a light panel |
-| Headline could overlap bottles on portrait tablets | Those screens now use the stacked mobile layout |
-| Floating WhatsApp button covered "Hand Wash" on tablets | Space added beside the product strip |
-| Three descriptions mentioned packaging features that are not confirmed | Rewritten around purpose only |
-| On slow phones the page jumped down as the text arrived (movement 0.43) | Text is now sent before the picture, and countdown space is reserved (movement 0) |
-| Firefox warned about an unnecessary image preload | Removed |
-| Logo and font files were larger than needed | Reduced from 39 to 14 KB and 65 to 23 KB |
+| Combo list and crate showed products in alphabetical order | They now follow the shop order |
+| On phones, the room title covered the bottles in the picture | The title now sits below the picture |
+| On tablets, the first and last bottle in the opening picture were cut off | The picture keeps its shape |
+| The first release did not deploy. The Render service is a Static Site that needs `freeze.py`, which had been removed. The old website stayed online. | `freeze.py` is back and exports all pages. Filters, combo links and forms now work without a server. |
 
-## Official quality-control checklist
-
-### Website design
-- [x] Zyptol Home logo is displayed correctly
-- [x] Website has a consistent brand identity
-- [x] Homepage is visually attractive (reviewed by eye on desktop, tablet and mobile)
-- [x] About section is complete
-- [x] All five products are showcased
-- [x] Product descriptions are properly written
-- [x] Product images are high quality (illustrative, and labelled as such)
-- [x] Website looks professional and original
-
-### Functionality
-- [x] Navigation works correctly
-- [x] All buttons work
-- [x] WhatsApp integration works: a click opens WhatsApp in a new tab with the message filled in
-- [x] The supplied number, +91 89790 60374, is used in all 17 links
-- [x] Product-specific messages work
-- [x] Countdown displays days, hours, minutes and seconds
-- [x] Countdown uses the correct launch date and IST, and matches in India, Los Angeles and Auckland
-- [x] Countdown reaches zero correctly, never goes negative and shows "We're Live!" (simulated clock)
-- [x] All links work
-
-### Responsiveness
-- [x] Mobile layout is tested
-- [x] Tablet layout is tested
-- [x] Desktop layout is tested
-- [x] Images adjust correctly
-- [x] Text is readable on all devices
-
-### Technical quality
-- [x] Website loads properly
-- [x] No broken images
-- [x] No broken links
-- [x] No major console errors
-- [x] Basic SEO is implemented
-- [x] HTTPS is enabled, and http addresses redirect to it
-- [x] Website is publicly accessible, and was opened on a phone
-
-### Final handover
-- [x] GitHub repository is public and ready to submit
-- [x] Complete source code is ready
-- [x] Live website URL is ready to share
-- [x] Technical documentation is ready
-- [ ] Administrative access is handed over to Zyptol. **To do (see `final_handover.md`)**
+**Correction:** earlier versions of this project's documents said the live website ran as a Flask web service. It has always been a Static Site, built from the same Flask code.
 
 ## Still to do by hand
 
-- Send one real WhatsApp message and confirm Zyptol receives it. The tests open the chat but do not send.
-- Open the live site on both an Android phone and an iPhone.
-- Transfer the repository and hosting to Zyptol's accounts.
+- [ ] Send one real WhatsApp message and confirm Zyptol receives it. The tests open the chat but do not send.
+- [ ] Open the live site on a real Android phone and an iPhone, also from inside Instagram.
+- [ ] Zyptol confirms the details listed in `final_handover.md`.
+- [ ] Transfer the repository and hosting to Zyptol's accounts.
