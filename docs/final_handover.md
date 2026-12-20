@@ -45,7 +45,7 @@ At 12:00 AM IST on 4 January 2027 the countdown changes to "We're live!" by itse
 The website must not stay on the intern's accounts.
 
 1. **GitHub.** Zyptol creates a GitHub organisation. The intern opens the repository's *Settings > General > Danger Zone > Transfer ownership* and enters its name. An owner there accepts.
-2. **Hosting.** Zyptol creates its own Render account, connects it to the transferred repository and deploys it (README, "Put it online").
+2. **Hosting.** Zyptol creates its own Render account, connects it to the transferred repository and deploys it (README, "Put it online"). The live service is a Static Site: build command `pip install -r requirements.txt && python freeze.py`, publish folder `dist`.
 3. **Domain.** Buy the domain in Zyptol's name. Add it in Render under *Settings > Custom Domains*, follow the DNS steps, then set `SITE_URL` to the new address.
 4. **Remove access.** Once the new site works, delete the intern's Render service and remove the intern from the organisation.
 
@@ -61,8 +61,9 @@ Sign-off:
 
 1. Add confirmed prices, then stock, for each product.
 2. Move products and orders into a database.
-3. Add a payment provider. Work out the total on the server, never in the browser.
-4. Add the policy pages a shop needs: shipping, returns, privacy and terms.
+3. Host the Flask web service from `render.yaml` instead of the Static Site.
+4. Add a payment provider. Work out the total on the server, never in the browser.
+5. Add the policy pages a shop needs: shipping, returns, privacy and terms.
 
 The cart, product addresses and product data are already in place for this.
 

@@ -42,18 +42,18 @@
 
 {# An enquiry form from content.FORMS #}
 {% macro enquiry(form, kind, values, errors, limits) %}
-<form class="form" method="post" action="{{ url_for('enquiry', kind=kind) }}" id="form" novalidate>
+<form class="form" method="post" action="{{ url_for('enquiry', kind=kind) }}" id="form" data-greeting="{{ form.greeting }}" novalidate>
   {% if errors %}<p class="form-alert" role="alert">Some answers are missing. Please check the fields marked below.</p>{% endif %}
   {% for name, label, type, required, options in form.fields %}
   {% set err = errors.get(name) %}{% set id = 'f-' ~ name %}
   {% if type == 'checks' %}
-  <fieldset class="field" data-checks="{{ 'required' if required }}"{% if err %} aria-describedby="{{ id }}-e"{% endif %}>
+  <fieldset class="field" data-label="{{ label|replace('?', '') }}" data-checks="{{ 'required' if required }}"{% if err %} aria-describedby="{{ id }}-e"{% endif %}>
     <legend>{{ label }}{% if not required %} <small>optional</small>{% endif %}</legend>
     <div class="checks">{% for o in options %}<label><input type="checkbox" name="{{ name }}" value="{{ o }}"{% if o in values.get(name, []) %} checked{% endif %}><span>{{ o }}</span></label>{% endfor %}</div>
     <p class="err" id="{{ id }}-e"{% if not err %} hidden{% endif %}>{{ err or '' }}</p>
   </fieldset>
   {% else %}
-  <div class="field">
+  <div class="field" data-label="{{ label|replace('?', '') }}">
     <label for="{{ id }}">{{ label }}{% if not required %} <small>optional</small>{% endif %}</label>
     {% set attrs %}id="{{ id }}" name="{{ name }}"{% if required %} required{% endif %} aria-describedby="{{ id }}-e"{% if err %} aria-invalid="true"{% endif %}{% endset %}
     {% if type == 'select' %}
@@ -67,6 +67,7 @@
   </div>
   {% endif %}
   {% endfor %}
+  <noscript><p>If the button below does not work, <a href="{{ wa_general }}">write to us on WhatsApp</a>.</p></noscript>
   <button class="btn" type="submit">{{ icon('wa') }}{{ form.button }}</button>
   <p class="small">WhatsApp opens with your answers written out. You can edit them there, and nothing is sent until you press send. This website does not store your answers.</p>
 </form>

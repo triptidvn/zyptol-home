@@ -34,6 +34,7 @@ Open http://127.0.0.1:5000. Press `Ctrl + C` to stop. After editing a file, stop
 config.py              WhatsApp number, launch time, site address, social links
 content.py             Products, rooms, needs, combo sets, form questions, messages
 app.py                 Page addresses, form checks, WhatsApp links
+freeze.py              Writes all pages as plain files in dist/
 templates/             One file per page
   base.html            Shared page frame
   macros.html          Product card, quantity buttons, countdown, form
@@ -74,15 +75,19 @@ When you use real photographs, also remove "design mock-up" from the picture des
 .\.venv\Scripts\python tests\test_site.py
 ```
 
-This uses Microsoft Edge, opens every page at six screen sizes and saves pictures in `tests/screenshots/`. Add a web address to test the live site. For Firefox or Safari's engine, run `.\.venv\Scripts\python -m playwright install firefox webkit` once, then add `--firefox` or `--webkit`.
+This uses Microsoft Edge, opens every page at six screen sizes and saves pictures in `tests/screenshots/`. Add a web address to test the live site, or `--static` to test the plain files made by `freeze.py`. For Firefox or Safari's engine, run `.\.venv\Scripts\python -m playwright install firefox webkit` once, then add `--firefox` or `--webkit`.
 
 ## Put it online
 
-The site runs on Render as a Flask web service with Gunicorn. `render.yaml` holds the settings, and every push to `main` on GitHub deploys by itself.
+The same code can be hosted in two ways.
 
-**New account:** put the code in a GitHub repository, sign in at https://dashboard.render.com, choose *New > Blueprint* and pick the repository. HTTPS is automatic. Render tells the app its own address; add `SITE_URL` under *Environment* only for a custom domain, for example `https://www.example.com`.
+**Static Site (what is live now).** Render runs `pip install -r requirements.txt && python freeze.py` on every push to `main` and publishes the `dist` folder. `freeze.py` uses Flask to write every page as a plain file. Pages are always awake, so the first visitor from a QR code does not wait.
 
-**Good to know.** Render's free plan sleeps after 15 minutes without visitors, and the next visit can take about a minute. Before sharing QR codes or Instagram links widely, move to a plan that stays awake.
+**Flask web service.** `render.yaml` describes a Python web service with Gunicorn. Choose this when the site needs a server, for example for online payment. Render cannot turn an existing Static Site into a web service, so this means creating a new service: *New > Blueprint*, then pick the repository. On the free plan it sleeps after 15 minutes without visitors, and the next visit can take about a minute.
+
+Both ways offer the same pages, cart, combo builder and forms. Only one thing differs: with JavaScript switched off, the enquiry forms work only on the Flask service. Visitors then see a direct WhatsApp link instead.
+
+HTTPS is automatic. Render tells the app its own address; add `SITE_URL` under *Environment* only for a custom domain, for example `https://www.example.com`.
 
 ## Links for QR codes and Instagram
 

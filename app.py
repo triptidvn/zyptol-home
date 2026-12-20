@@ -9,7 +9,6 @@ import config
 import content
 
 BASE = Path(__file__).resolve().parent
-SORTS = {"range": "Our order", "name": "Name, A to Z"}
 MAX_TEXT = {"text": 80, "textarea": 600}
 
 
@@ -84,13 +83,13 @@ def create_app() -> Flask:
         return render_template("index.html")
 
     @app.get("/shop")
-    def shop():
-        need = next((n for n in content.NEEDS if n["key"] == request.args.get("need")), None)
-        sort = request.args.get("sort") if request.args.get("sort") in SORTS else "range"
-        items = [p for p in content.PRODUCTS if not need or p["slug"] in need["items"]]
-        if sort == "name":
-            items = sorted(items, key=lambda p: p["name"])
-        return render_template("shop.html", items=items, need=need, sort=sort, sorts=SORTS)
+    @app.get("/shop/need/<key>")
+    def shop(key=None):
+        need = next((n for n in content.NEEDS if n["key"] == key), None)
+        if key and not need:
+            abort(404)
+        return render_template("shop.html", need=need,
+                               items=[p for p in content.PRODUCTS if not need or p["slug"] in need["items"]])
 
     @app.get("/shop/<slug>")
     def room(slug):
@@ -104,8 +103,7 @@ def create_app() -> Flask:
 
     @app.get("/combos")
     def combos():
-        chosen = request.args.get("set")
-        return render_template("combos.html", chosen=chosen if chosen in {s["key"] for s in content.SETS} else "")
+        return render_template("combos.html")
 
     @app.get("/cart")
     def cart():
@@ -134,7 +132,7 @@ def create_app() -> Flask:
 
     @app.post("/enquiry/<kind>")
     def enquiry(kind):
-        """Turn a filled-in form into a WhatsApp message. Nothing is saved here."""
+        """Used when JavaScript is off: turn the form into a WhatsApp message. Nothing is saved here."""
         if kind not in content.FORMS:
             abort(404)
         values, errors, message = read_form(kind, request.form)

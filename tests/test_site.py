@@ -1,14 +1,17 @@
 """Browser tests for the Zyptol Home website.
 
 Run:  python tests/test_site.py              (starts the Flask app itself)
+      python tests/test_site.py --static     (checks the plain files made by freeze.py)
       python tests/test_site.py https://...  (checks a live deployment)
 Uses the Microsoft Edge already installed on Windows. For other browsers, run
 `python -m playwright install firefox webkit` once and add --firefox or --webkit.
 """
 import re
 import sys
+import tempfile
 import threading
 from datetime import datetime, timedelta, timezone
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urljoin, urlparse
 
@@ -23,7 +26,7 @@ BROWSER = next((b for b in ("firefox", "webkit") if f"--{b}" in sys.argv), "edge
 SHOTS = ROOT / "tests/screenshots" / BROWSER
 SIZES = {"mobile-360": (360, 740), "mobile-390": (390, 844), "tablet-768": (768, 1024),
          "tablet-1024": (1024, 768), "laptop-1440": (1440, 900), "desktop-1920": (1920, 1080)}
-PATHS = (["", "shop", "shop?need=glass", "combos", "combos?set=home", "refills", "cart", "about", "business", "advertising", "contact"]
+PATHS = (["", "shop", "shop/need/glass", "combos", "combos?set=home", "refills", "cart", "about", "business", "advertising", "contact"]
          + [f"shop/{r['slug']}" for r in content.ROOMS] + [f"product/{p['slug']}" for p in content.PRODUCTS])
 results = []
 
@@ -43,10 +46,38 @@ def timer(page, box=".ticker"):
     return page.evaluate("b => [...document.querySelectorAll(b + ' [data-unit]')].map(e => +e.textContent)", box)
 
 
+class StaticHost(SimpleHTTPRequestHandler):
+    """Behaves like a static host: /shop opens shop.html, anything unknown gives 404.html."""
+    def send_head(self):
+        path, root = self.path.split("?")[0].strip("/"), Path(self.directory)
+        if path and not (root / path).is_file():
+            found = (root / f"{path}.html").is_file()
+            if not found:
+                body = (root / "404.html").read_bytes()
+                self.send_response(404)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                import io
+                return io.BytesIO(body)
+            self.path = f"/{path}.html"
+        return super().send_head()
+
+    def log_message(self, *_):
+        pass
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     if args:
         url = args[0].rstrip("/") + "/"
+    elif "--static" in sys.argv:
+        import freeze
+        dist = Path(tempfile.mkdtemp()) / "dist"
+        freeze.main(dist)
+        server = ThreadingHTTPServer(("127.0.0.1", 0), lambda *a: StaticHost(*a, directory=str(dist)))
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        url = f"http://127.0.0.1:{server.server_port}/"
     else:
         from werkzeug.serving import make_server
         import logging
@@ -88,7 +119,7 @@ def main():
                   and all(b - a <= 1 for a, b in zip(s["heads"], s["heads"][1:])))
             if not ok:
                 bad.append((path, r.status, s["h1"], s["alt"], s["unnamed"], s["heads"]))
-            if "?" not in path:
+            if "?" not in path and "/need/" not in path:
                 titles[path], descs[path] = s["title"], s["desc"]
             for href in s["links"]:
                 if "wa.me" in href:
@@ -125,13 +156,12 @@ def main():
         check("Every card has size, price status and an add button", page.locator(".shop-grid .card").evaluate_all(
             "c => c.every(x => x.textContent.includes('500 ml') && x.textContent.includes('Price at launch') && x.querySelector('[data-add]'))"))
         page.locator("#sort").select_option("name")
-        page.wait_for_url("**sort=name")
         check("Sort by name", names() == sorted(content.PRODUCT_NAMES), names())
         wrong = []
         for n in content.NEEDS:
             page.goto(url + "shop")
             page.locator(".filters").get_by_role("link", name=n["name"]).click()
-            page.wait_for_url(f"**need={n['key']}")
+            page.wait_for_url(f"**/need/{n['key']}")
             if names() != [content.BY_SLUG[i]["name"] for i in n["items"]]:
                 wrong.append((n["key"], names()))
         for r in content.ROOMS:
@@ -254,25 +284,21 @@ def main():
                 f.select_option(value) if name in ("type", "topic") else f.fill(value)
             if form.locator("input[type=checkbox]").count():
                 form.get_by_label("Natural Glass Cleaner").check()
-            sent = {}
-            page.route("https://wa.me/**", lambda route: (sent.update(u=route.request.url), route.fulfill(body="ok", content_type="text/html")))
-            if BROWSER == "webkit":  # WebKit does not report redirects to the route above
-                values = {**data, **({"products": "Natural Glass Cleaner"} if kind != "contact" else {})}
-                r = page.request.post(f"{url}enquiry/{kind}", form=values, max_redirects=0)
-                sent["u"] = r.headers.get("location")
-            else:
-                with page.expect_response(re.compile("/enquiry/")) as got:
-                    form.locator("button[type=submit]").click()
-                sent["u"] = got.value.header_value("location")
-            text = wa_text(sent.get("u")) or ""
+            page.route("https://wa.me/**", lambda route: route.fulfill(body="<title>ok</title>", content_type="text/html"))
+            form.locator("button[type=submit]").click()
+            page.wait_for_url("https://wa.me/**")
+            text = wa_text(page.url) or ""
             check(f"{kind} form: stops when empty, then writes every answer into WhatsApp",
                   blocked and text.startswith(content.FORMS[kind]["greeting"]) and all(v in text for v in data.values())
                   and (kind == "contact" or "Natural Glass Cleaner" in text), (blocked, text))
             page.unroute("https://wa.me/**")
-        r = page.request.post(url + "enquiry/business", form={"name": "Only <b>name</b>", "type": "Hacked", "message": "x" * 900})
-        body = r.text()
-        check("Server also rejects missing, invented or too long answers, and escapes text",
-              r.status == 400 and "Choose one from the list." in body and "under 600" in body and "<b>name" not in body)
+        from app import app
+        client = app.test_client()
+        r = client.post("/enquiry/business", data={"name": "Only <b>name</b>", "type": "Hacked", "message": "x" * 900})
+        good = client.post("/enquiry/contact", data={"name": "Meera", "topic": "A product", "message": "Hello & thanks"})
+        check("Flask form check (used without JavaScript): rejects wrong answers, escapes text, accepts good ones",
+              r.status_code == 400 and "Choose one from the list." in r.text and "under 600" in r.text and "<b>name" not in r.text
+              and good.status_code == 303 and "Your message: Hello & thanks" in (wa_text(good.location) or ""))
         page.context.close()
 
         # ---- countdown

@@ -231,10 +231,11 @@
       render();
     });
     $$('[data-add-combo]').forEach((b) => b.addEventListener('click', () => { addCombo(items); say('Combo added to cart'); items = {}; render(); openDrawer(); }));
-    if (builder.dataset.start) useSet(builder.dataset.start); else render();
+    const start = new URLSearchParams(location.search).get('set'); // links such as /combos?set=kitchen
+    if (Object.hasOwn(shop.sets, start)) useSet(start); else render();
   }
 
-  /* ---------- enquiry forms: the server checks again ---------- */
+  /* ---------- enquiry forms: answers become a WhatsApp message here, nothing is sent to the website ---------- */
   const enquiry = $('form#form');
   if (enquiry) {
     const show = (field, text) => {
@@ -250,11 +251,25 @@
       return show(field, input.required && !input.value.trim() ? (input.tagName === 'SELECT' ? 'Choose one from the list.' : 'Please fill this in.') : '');
     };
     enquiry.addEventListener('submit', (e) => {
-      const bad = $$('.field', enquiry).filter((f) => !check(f));
-      if (bad.length) { e.preventDefault(); $('input, select, textarea', bad[0]).focus(); }
+      e.preventDefault();
+      const fields = $$('.field', enquiry);
+      const bad = fields.filter((f) => !check(f));
+      if (bad.length) { $('input, select, textarea', bad[0]).focus(); return; }
+      const out = [enquiry.dataset.greeting, ''];
+      for (const f of fields) {
+        const value = 'checks' in f.dataset ? $$('input:checked', f).map((i) => i.value).join(', ') : $('input, select, textarea', f).value.trim();
+        if (value) out.push(`${f.dataset.label}: ${value}`);
+      }
+      location.href = waLink(out.join('\n'));
     });
     enquiry.addEventListener('input', (e) => { const f = e.target.closest('.field'); if (!$('.err', f).hidden) check(f); });
   }
 
-  $('[data-autosubmit]')?.addEventListener('change', (e) => e.target.form.submit());
+  /* ---------- sorting in the shop ---------- */
+  const cards = $$('.shop-grid .card');
+  $('#sort')?.addEventListener('change', (e) => {
+    const name = (c) => $('.card-name', c).textContent;
+    const order = e.target.value === 'name' ? [...cards].sort((a, b) => name(a).localeCompare(name(b))) : cards;
+    $('.shop-grid').prepend(...order);
+  });
 })();

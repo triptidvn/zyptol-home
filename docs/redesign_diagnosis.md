@@ -17,7 +17,7 @@ Date: 20 December 2026. Written before the new pages were built.
 
 ## 2. What we keep
 
-- Flask, Jinja, plain CSS and JavaScript, and the Render setup
+- Flask, Jinja, plain CSS and JavaScript, and the Render setup, including `freeze.py`, which the live Static Site needs
 - `config.py` and `content.py` as the single place for settings and text
 - The WhatsApp number +91 89790 60374, which was supplied together with the logo
 - The countdown logic (correct in every time zone, stops at zero)
