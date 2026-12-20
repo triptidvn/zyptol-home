@@ -1,63 +1,78 @@
-"""Turn master images in design/masters into small responsive WebP files.
+"""Turn the master pictures in design/masters into small responsive WebP files.
 
 Usage:  python scripts/optimise_images.py
-To replace an image, save the new master under the same file name and run this again.
+To replace a picture, save the new one under the same file name and run this again.
+  <slug>-studio / -detail / -home .jpg   product pictures, shape 4:5
+  <slug>-cut.png                         the bottle alone on a transparent background
 """
 import json
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 MASTERS, OUT = ROOT / "design/masters", ROOT / "static/images"
-WIDTHS = (480, 800, 1200, 1600, 2160)
+WIDTHS = (360, 540, 800, 1200, 1600, 2400)
+SLUGS = ("floor-cleaner", "toilet-cleaner", "dishwash-liquid", "glass-cleaner", "hand-wash")
 
-TARGETS = {
-    "hero": "hero/hero", "hero_m": "hero/hero-mobile", "collection": "hero/collection",
-    "p_floor": "products/natural-floor-cleaner", "p_toilet": "products/natural-toilet-cleaner",
-    "p_dish": "products/natural-dishwash-liquid", "p_glass": "products/natural-glass-cleaner",
-    "p_hand": "products/natural-hand-wash",
-    "interior": "lifestyle/living-room", "kitchen": "lifestyle/kitchen", "bathroom": "lifestyle/bathroom",
-    "botanical": "sustainability/botanical", "water": "sustainability/water",
-    "pack": "partnerships/packaging", "pack_ad": "partnerships/ad-placement", "partner": "partnerships/brand-partners",
-}
+TARGETS = {"line": "hero/line", "line-mobile": "hero/line-mobile", "kitchen": "rooms/kitchen", "bathroom": "rooms/bathroom",
+           "living-space": "rooms/living-space", "crate": "combos/crate", "pouch": "refills/pouch",
+           "bulk": "business/bulk", "advert": "partnerships/advert"}
+TARGETS |= {f"{s}-{kind}": f"products/{s}-{kind}" for s in SLUGS for kind in ("studio", "detail", "home")}
+
+# Pictures shown when a page is shared on WhatsApp or Instagram (1200 x 630)
+SHARES = {"line": "og-image.jpg", "crate": "combos/share.jpg", "bulk": "business/share.jpg", "advert": "partnerships/share.jpg"}
+SHARES |= {f"{s}-studio": f"products/{s}-share.jpg" for s in SLUGS}
+
+
+def open_master(name: str, suffix: str = ".jpg") -> Image.Image:
+    path = MASTERS / f"{name}{suffix}"
+    if not path.exists():
+        raise SystemExit(f"Missing master picture: {path}")
+    return Image.open(path)
 
 
 def main() -> None:
     manifest = {}
     for master, target in TARGETS.items():
-        src = MASTERS / f"{master}.jpg"
-        if not src.exists():
-            raise SystemExit(f"Missing master image: {src}")
-        im = Image.open(src).convert("RGB")
+        im = open_master(master).convert("RGB")
         dest = OUT / target
         dest.parent.mkdir(parents=True, exist_ok=True)
         for old in dest.parent.glob(f"{dest.name}-[0-9]*.webp"):
             old.unlink()
-        widths = [w for w in WIDTHS if w < im.width] + [im.width]
+        widths = [w for w in WIDTHS if w < im.width * .95] + [im.width]
         for w in widths:
             im.resize((w, round(im.height * w / im.width)), Image.LANCZOS).save(
                 dest.parent / f"{dest.name}-{w}.webp", quality=80, method=6)
-        if target.startswith("products/"):  # small picture for the strip under the hero
-            im.resize((160, 200), Image.LANCZOS).save(dest.parent / f"{dest.name}-thumb.webp", quality=80, method=6)
         manifest[target] = {"w": im.width, "h": im.height, "widths": widths}
 
-    # Social sharing preview (1200 x 630)
-    hero = Image.open(MASTERS / "hero.jpg").convert("RGB")
-    og = hero.resize((1200, round(hero.height * 1200 / hero.width)), Image.LANCZOS)
-    top = (og.height - 630) // 2
-    og = og.crop((0, top, 1200, top + 630))
-    logo = Image.open(OUT / "logo/zyptol-homes.png")
-    logo = logo.resize((250, round(logo.height * 250 / logo.width)), Image.LANCZOS)
-    og.paste(logo, (64, 70), logo)
-    draw = ImageDraw.Draw(og)
-    font = ImageFont.truetype(str(ROOT / "design/DMSans.ttf"), 58)
-    font.set_variation_by_axes([40, 600])
-    draw.multiline_text((64, 250), "Everyday cleaning.\nA more thoughtful\nchoice.", font=font, fill="#123a24", spacing=4)
-    og.save(OUT / "og-image.jpg", quality=86)
+    # Bottles without background. All share one top and bottom edge, so their sizes stay true to each other.
+    cuts = {s: open_master(f"{s}-cut", ".png").convert("RGBA") for s in SLUGS}
+    boxes = {s: im.getchannel("A").point(lambda a: 255 if a > 8 else 0).getbbox() for s, im in cuts.items()}
+    top, bottom = min(b[1] for b in boxes.values()), max(b[3] for b in boxes.values())
+    for s, im in cuts.items():
+        im = im.crop((boxes[s][0], top, boxes[s][2], bottom))
+        im = im.resize((round(im.width * 520 / im.height), 520), Image.LANCZOS)
+        im.save(OUT / f"products/{s}-cut.webp", quality=84, method=6)
+        manifest[f"products/{s}-cut"] = {"w": im.width, "h": im.height}
+
+    for master, name in SHARES.items():
+        im = open_master(master).convert("RGB")
+        if im.width / im.height < 1.2:  # upright picture: centre it on its own background colour
+            im = im.resize((504, 630), Image.LANCZOS)
+            card = Image.new("RGB", (1200, 630))
+            card.paste(im.crop((0, 0, 4, 630)).resize((352, 630)), (0, 0))
+            card.paste(im.crop((500, 0, 504, 630)).resize((352, 630)), (848, 0))
+            card.paste(im, (348, 0))
+        else:
+            scale = max(1200 / im.width, 630 / im.height)
+            im = im.resize((round(im.width * scale), round(im.height * scale)), Image.LANCZOS)
+            x, y = (im.width - 1200) // 2, round((im.height - 630) * .6)
+            card = im.crop((x, y, x + 1200, y + 630))
+        card.save(OUT / name, quality=86)
 
     (OUT / "manifest.json").write_text(json.dumps(manifest, indent=1), encoding="utf-8")
-    print(f"{len(manifest)} images optimised")
+    print(f"{len(manifest)} pictures optimised")
 
 
 if __name__ == "__main__":

@@ -6,10 +6,68 @@
 <img {% if cls %}class="{{ cls }}" {% endif %}src="{{ asset('images/' ~ key ~ '-' ~ (i.widths|select('le', 1200)|max) ~ '.webp') }}" srcset="{{ srcset(key) }}" sizes="{{ sizes }}" width="{{ i.w }}" height="{{ i.h }}" alt="{{ alt }}" {% if eager %}fetchpriority="high"{% else %}loading="lazy" decoding="async"{% endif %}>
 {% endmacro %}
 
-{% macro wa_button(href, text, cls='btn', label=None) %}
-<a class="{{ cls }}" href="{{ href }}" target="_blank" rel="noopener"{% if label %} aria-label="{{ label }}"{% endif %}><svg class="ico" aria-hidden="true"><use href="#i-wa"/></svg>{{ text }}</a>
+{% macro icon(name) %}<svg class="ico" aria-hidden="true"><use href="#i-{{ name }}"/></svg>{% endmacro %}
+
+{% macro wa_button(href, text, cls='btn') %}
+<a class="{{ cls }}" href="{{ href }}" target="_blank" rel="noopener">{{ icon('wa') }}{{ text }}</a>
 {% endmacro %}
 
 {% macro logo(w, eager=False) %}
 <img src="{{ asset('images/logo/zyptol-homes' ~ ('-small' if w < 111 else '') ~ '.webp') }}" width="{{ w }}" height="{{ (w * 245 / 440)|round|int }}" alt="Zyptol Homes"{% if not eager %} loading="lazy"{% endif %}>
+{% endmacro %}
+
+{# The one product card used across the shop #}
+{% macro card(p, sizes='(max-width: 700px) 46vw, 30vw', line=None, eager=False, level=3) %}
+<article class="card c-{{ p.colour }}" data-product="{{ p.slug }}">
+  <a class="card-pic" href="{{ url_for('product', slug=p.slug) }}" tabindex="-1" aria-hidden="true">{{ img('products/' ~ p.slug ~ '-studio', '', sizes, eager) }}</a>
+  <h{{ level }} class="card-name"><a href="{{ url_for('product', slug=p.slug) }}">{{ p.name }}</a></h{{ level }}>
+  <p class="card-line">{{ line or p.line }}</p>
+  <p class="card-meta">{{ p.size }} <span>{{ price_label(p) }}</span></p>
+  <button type="button" class="btn line js-only" data-add="{{ p.slug }}" aria-label="Add {{ p.name }} to cart">Add to cart</button>
+  <noscript><a class="btn line" href="{{ wa_product(p) }}">Pre-book on WhatsApp</a></noscript>
+</article>
+{% endmacro %}
+
+{% macro stepper(label, value=1, min=1) %}
+<div class="step" data-step role="group" aria-label="{{ label }}"><button type="button" data-dec aria-label="One less">&minus;</button><output>{{ value }}</output><button type="button" data-inc aria-label="One more">+</button></div>
+{% endmacro %}
+
+{# Launch countdown. JavaScript fills in the numbers. #}
+{% macro countdown(cls) %}
+<div class="{{ cls }}" data-countdown="{{ cfg.LAUNCH_AT }}">
+  <p class="count-label">Launching {{ cfg.LAUNCH_LABEL }}</p>
+  <dl class="js-only" role="timer" aria-label="Time left until launch">{% for unit, short in [('days', 'd'), ('hours', 'h'), ('minutes', 'm'), ('seconds', 's')] %}<div><dd data-unit="{{ unit }}">--</dd><dt>{{ short if cls == 'ticker' else unit }}</dt></div>{% endfor %}</dl>
+</div>
+{% endmacro %}
+
+{# An enquiry form from content.FORMS #}
+{% macro enquiry(form, kind, values, errors, limits) %}
+<form class="form" method="post" action="{{ url_for('enquiry', kind=kind) }}" id="form" novalidate>
+  {% if errors %}<p class="form-alert" role="alert">Some answers are missing. Please check the fields marked below.</p>{% endif %}
+  {% for name, label, type, required, options in form.fields %}
+  {% set err = errors.get(name) %}{% set id = 'f-' ~ name %}
+  {% if type == 'checks' %}
+  <fieldset class="field" data-checks="{{ 'required' if required }}"{% if err %} aria-describedby="{{ id }}-e"{% endif %}>
+    <legend>{{ label }}{% if not required %} <small>optional</small>{% endif %}</legend>
+    <div class="checks">{% for o in options %}<label><input type="checkbox" name="{{ name }}" value="{{ o }}"{% if o in values.get(name, []) %} checked{% endif %}><span>{{ o }}</span></label>{% endfor %}</div>
+    <p class="err" id="{{ id }}-e"{% if not err %} hidden{% endif %}>{{ err or '' }}</p>
+  </fieldset>
+  {% else %}
+  <div class="field">
+    <label for="{{ id }}">{{ label }}{% if not required %} <small>optional</small>{% endif %}</label>
+    {% set attrs %}id="{{ id }}" name="{{ name }}"{% if required %} required{% endif %} aria-describedby="{{ id }}-e"{% if err %} aria-invalid="true"{% endif %}{% endset %}
+    {% if type == 'select' %}
+    <select {{ attrs }}><option value="">Choose one</option>{% for o in options %}<option{% if values.get(name) == o %} selected{% endif %}>{{ o }}</option>{% endfor %}</select>
+    {% elif type == 'textarea' %}
+    <textarea {{ attrs }} rows="4" maxlength="{{ limits.textarea }}">{{ values.get(name, '') }}</textarea>
+    {% else %}
+    <input type="text" {{ attrs }} maxlength="{{ limits.text }}" value="{{ values.get(name, '') }}"{% if name == 'name' %} autocomplete="name"{% elif name == 'company' %} autocomplete="organization"{% elif name == 'city' %} autocomplete="address-level2"{% endif %}>
+    {% endif %}
+    <p class="err" id="{{ id }}-e"{% if not err %} hidden{% endif %}>{{ err or '' }}</p>
+  </div>
+  {% endif %}
+  {% endfor %}
+  <button class="btn" type="submit">{{ icon('wa') }}{{ form.button }}</button>
+  <p class="small">WhatsApp opens with your answers written out. You can edit them there, and nothing is sent until you press send. This website does not store your answers.</p>
+</form>
 {% endmacro %}

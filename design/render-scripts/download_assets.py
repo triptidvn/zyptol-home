@@ -19,5 +19,5 @@ for a in ['oak_veneer_01','herringbone_parquet','marble_01','terrazzo_tiles','lo
         if k in f: jobs.append((f[k]['2k']['jpg']['url'],f'assets/t/{a}_{k}.jpg'))
         else: print(a,'no',k,list(f))
 with C.ThreadPoolExecutor(8) as ex: list(ex.map(lambda j:save(*j),jobs))
-for w in ('DMSans%5Bopsz%2Cwght%5D',): save(f'https://github.com/google/fonts/raw/main/ofl/dmsans/{w}.ttf','assets/f/DMSans.ttf')
+save('https://github.com/google/fonts/raw/main/ofl/archivo/Archivo%5Bwdth%2Cwght%5D.ttf','assets/f/Archivo.ttf')
 print(len(jobs),'ok')

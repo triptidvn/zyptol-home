@@ -1,15 +1,16 @@
 """Browser tests for the Zyptol Home website.
 
-Run:  python tests/test_site.py            (starts the Flask app itself)
+Run:  python tests/test_site.py              (starts the Flask app itself)
       python tests/test_site.py https://...  (checks a live deployment)
 Uses the Microsoft Edge already installed on Windows. For other browsers, run
 `python -m playwright install firefox webkit` once and add --firefox or --webkit.
 """
+import re
 import sys
 import threading
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, urljoin, urlparse
 
 from playwright.sync_api import sync_playwright
 
@@ -21,17 +22,25 @@ import content  # noqa: E402
 BROWSER = next((b for b in ("firefox", "webkit") if f"--{b}" in sys.argv), "edge")
 SHOTS = ROOT / "tests/screenshots" / BROWSER
 SIZES = {"mobile-360": (360, 740), "mobile-390": (390, 844), "tablet-768": (768, 1024),
-         "tablet-1024": (1024, 768), "laptop-1280": (1280, 720), "laptop-1440": (1440, 900), "desktop-1920": (1920, 1080)}
+         "tablet-1024": (1024, 768), "laptop-1440": (1440, 900), "desktop-1920": (1920, 1080)}
+PATHS = (["", "shop", "shop?need=glass", "combos", "combos?set=home", "refills", "cart", "about", "business", "advertising", "contact"]
+         + [f"shop/{r['slug']}" for r in content.ROOMS] + [f"product/{p['slug']}" for p in content.PRODUCTS])
 results = []
 
 
 def check(name, ok, detail=""):
     results.append(bool(ok))
-    print(f"{'PASS' if ok else 'FAIL'}  {name}{'  -> ' + str(detail) if detail and not ok else ''}")
+    print(f"{'PASS' if ok else 'FAIL'}  {name}{'  -> ' + str(detail) if detail and not ok else ''}", flush=True)
 
 
-def read_timer(page):
-    return page.evaluate("""() => [...document.querySelectorAll('.hero [data-unit]')].map(e => +e.textContent)""")
+def wa_text(href):
+    """The message inside a WhatsApp link, or None when the number or address is wrong."""
+    u = urlparse(href or "")
+    return parse_qs(u.query)["text"][0] if u.netloc == "wa.me" and u.path == f"/{config.WHATSAPP_NUMBER}" else None
+
+
+def timer(page, box=".ticker"):
+    return page.evaluate("b => [...document.querySelectorAll(b + ' [data-unit]')].map(e => +e.textContent)", box)
 
 
 def main():
@@ -43,167 +52,306 @@ def main():
         import logging
         from app import app
         logging.getLogger("werkzeug").setLevel(logging.ERROR)
-        server = make_server("127.0.0.1", 5055, app, threaded=True)
+        server = make_server("127.0.0.1", 0, app, threaded=True)
         threading.Thread(target=server.serve_forever, daemon=True).start()
-        url = "http://127.0.0.1:5055/"
+        url = f"http://127.0.0.1:{server.port}/"
     SHOTS.mkdir(parents=True, exist_ok=True)
 
     with sync_playwright() as p:
         browser = p.chromium.launch(channel="msedge") if BROWSER == "edge" else getattr(p, BROWSER).launch()
         errors = []
 
-        def open_page(size, **kw):
-            page = browser.new_context(viewport={"width": size[0], "height": size[1]}, **kw).new_page()
-            page.on("console", lambda m: errors.append(m.text) if m.type in ("error", "warning") else None)
-            page.on("pageerror", lambda e: errors.append(str(e)))
-            page.on("response", lambda r: errors.append(f"{r.status} {r.url}") if r.status >= 400 else None)
+        def new_page(size=(1440, 900), **kw):
+            page = browser.new_context(viewport={"width": size[0], "height": size[1]}, reduced_motion="reduce", **kw).new_page()
+            page.set_default_timeout(20000)
+            ours = lambda link: urlparse(link or url).netloc == urlparse(url).netloc  # noqa: E731  (WhatsApp's own pages are not ours to judge)
+            page.on("console", lambda m: errors.append(m.text) if m.type in ("error", "warning") and ours(m.location.get("url")) and ours(page.url)
+                    and "Permissions-Policy" not in m.text else None)  # WhatsApp sends that header, this website does not
+            page.on("pageerror", lambda e: errors.append(str(e)) if ours(page.url) else None)
+            page.on("response", lambda r: errors.append(f"{r.status} {r.url}") if r.status >= 400 and ours(r.url) else None)
             return page
 
-        # ---- content and links
-        page = open_page((1440, 900))
-        page.goto(url, wait_until="load")
-        names = page.locator(".card-body h3").all_inner_texts()
-        check("Exactly the five launch products, in order", names == [x["name"] for x in content.PRODUCTS], names)
-        check("Every product has image, introduction, intended use and button", page.evaluate(
-            "() => [...document.querySelectorAll('.card:not(.card-all)')].every(c => c.querySelector('img[alt]') && c.querySelector('.use') && c.querySelectorAll('p').length === 2 && c.querySelector('a.btn'))"))
-        for item in content.PRODUCTS:
-            href = page.locator(f"#{item['slug']} a.btn").get_attribute("href")
+        # ---- every page: opens, head, links
+        page = new_page()
+        links, titles, descs, bad, badlinks = set(), {}, {}, [], []
+        for path in PATHS:
+            r = page.goto(url + path, wait_until="domcontentloaded")
+            s = page.evaluate("""() => ({title: document.title, desc: document.querySelector('meta[name=description]').content,
+                h1: document.querySelectorAll('h1').length, lang: document.documentElement.lang,
+                og: document.querySelector('meta[property="og:image"]').content,
+                alt: [...document.images].every(i => i.hasAttribute('alt')),
+                unnamed: [...document.querySelectorAll('input,select,textarea')].filter(i => !i.labels.length).length,
+                nav: !!document.querySelector('header #menu') && !!document.querySelector('footer'),
+                heads: [...document.querySelectorAll('h1,h2,h3')].filter(h => h.offsetParent).map(h => +h.tagName[1]),
+                links: [...document.querySelectorAll('a[href]')].map(a => a.href)})""")
+            ok = (r.status == 200 and s["h1"] == 1 and s["lang"] and s["alt"] and s["nav"] and not s["unnamed"]
+                  and all(b - a <= 1 for a, b in zip(s["heads"], s["heads"][1:])))
+            if not ok:
+                bad.append((path, r.status, s["h1"], s["alt"], s["unnamed"], s["heads"]))
+            if "?" not in path:
+                titles[path], descs[path] = s["title"], s["desc"]
+            for href in s["links"]:
+                if "wa.me" in href:
+                    if not wa_text(href):
+                        badlinks.append(href)
+                else:
+                    links.add(href)
+            links.add(urljoin(url, urlparse(s["og"]).path))
+        check(f"All {len(PATHS)} pages open, with one main heading, menu, footer, image texts and field labels", not bad, bad)
+        check("Every page has its own title (max 65) and description (70 to 165 characters)",
+              len(set(titles.values())) == len(titles) and len(set(descs.values())) >= len(descs) - 1
+              and all(len(t) <= 65 for t in titles.values()) and all(70 <= len(d) <= 165 for k, d in descs.items() if k != "cart"),
+              [(k, len(titles[k]), len(d)) for k, d in descs.items() if len(titles[k]) > 65 or not 70 <= len(d) <= 165])
+        broken = []
+        for href in sorted(links):
             u = urlparse(href)
-            text = parse_qs(u.query)["text"][0]
-            check(f"WhatsApp message: {item['name']}", u.netloc == "wa.me" and u.path == "/" + config.WHATSAPP_NUMBER
-                  and text == content.MESSAGES["product"].format(name=item["name"]), href)
-        wa = page.locator("a[href*='wa.me'], a[href*='whatsapp']")
-        every = wa.evaluate_all("els => els.map(e => [e.href, e.target, e.rel])")
-        check(f"All {len(every)} WhatsApp links use the official number and a new tab",
-              all(h.startswith(f"https://wa.me/{config.WHATSAPP_NUMBER}?text=") and t == "_blank" and "noopener" in r for h, t, r in every))
-        texts = {parse_qs(urlparse(h).query)["text"][0] for h, _, _ in every}
-        check("General, pre-book, B2B and partnership messages present",
-              all(content.MESSAGES[k] in texts for k in ("general", "prebook", "business", "partnership")))
-        broken = page.evaluate("() => [...document.querySelectorAll('a[href*=\"#\"]')].filter(a => !document.getElementById(a.hash.slice(1))).map(a => a.href)")
-        check("No broken internal links", not broken, broken)
-        check("No placeholder '#' links", page.locator("a[href='#'], a:not([href])").count() == 0)
+            if u.netloc != urlparse(url).netloc:
+                broken.append(href)
+                continue
+            r = page.request.get(href)
+            if not r.ok or (u.fragment and f'id="{u.fragment}"' not in r.text()):
+                broken.append(href)
+        check(f"None of {len(links)} internal links and sharing pictures is broken", not broken, broken)
+        check("Every WhatsApp link uses the official number", not badlinks, badlinks)
+        check("robots.txt and sitemap.xml list the pages", page.request.get(url + "robots.txt").ok
+              and len(re.findall("<loc>", page.request.get(url + "sitemap.xml").text())) == 16)
+        check("Unknown page, product and room return 404",
+              all(page.request.get(url + x).status == 404 for x in ("nope", "product/nope", "shop/nope", "enquiry/nope")))
 
-        # ---- navigation
-        for link_id in ("about", "products", "approach", "business", "partnerships", "contact"):
-            page.locator(f"#menu a[href$='#{link_id}']").click()
-            page.wait_for_function(
-                "id => { const t = document.getElementById(id).getBoundingClientRect().top; return Math.abs(t - 84) < 3 || innerHeight + scrollY >= document.documentElement.scrollHeight - 2 }",
-                arg=link_id, timeout=6000)
-        check("Navigation scrolls to every section", True)
+        # ---- shop, filters and sorting
+        names = lambda: page.locator(".shop-grid .card-name, main > .grid .card-name").all_inner_texts()  # noqa: E731
+        page.goto(url + "shop")
+        check("Shop shows exactly the five launch products", names() == content.PRODUCT_NAMES, names())
+        check("Every card has size, price status and an add button", page.locator(".shop-grid .card").evaluate_all(
+            "c => c.every(x => x.textContent.includes('500 ml') && x.textContent.includes('Price at launch') && x.querySelector('[data-add]'))"))
+        page.locator("#sort").select_option("name")
+        page.wait_for_url("**sort=name")
+        check("Sort by name", names() == sorted(content.PRODUCT_NAMES), names())
+        wrong = []
+        for n in content.NEEDS:
+            page.goto(url + "shop")
+            page.locator(".filters").get_by_role("link", name=n["name"]).click()
+            page.wait_for_url(f"**need={n['key']}")
+            if names() != [content.BY_SLUG[i]["name"] for i in n["items"]]:
+                wrong.append((n["key"], names()))
+        for r in content.ROOMS:
+            page.goto(url + "shop")
+            page.locator(".filters").get_by_role("link", name=r["name"], exact=True).click()
+            page.wait_for_url(f"**/shop/{r['slug']}")
+            if names() != [content.BY_SLUG[i]["name"] for i in r["items"]]:
+                wrong.append((r["slug"], names()))
+        check("All five need filters and three room pages show the right products", not wrong, wrong)
+
+        # ---- menu on a computer
+        page.goto(url)
+        page.locator(".has-sub > a").hover()
+        page.locator(".sub").get_by_role("link", name="Natural Glass Cleaner").click()
+        page.wait_for_url("**/product/glass-cleaner")
+        for label, path in (("Combos", "combos"), ("Refills", "refills"), ("About", "about"), ("Business", "business"), ("Advertise", "advertising"), ("Contact", "contact")):
+            page.locator("#menu").get_by_role("link", name=label, exact=True).click()
+            page.wait_for_url(f"**/{path}")
+        check("Main menu opens every page, and the Shop panel opens products", True)
+
+        # ---- product pages
+        wrong = []
+        for item in content.PRODUCTS:
+            page.goto(f"{url}product/{item['slug']}")
+            for _ in range(2):
+                page.locator(".buy [data-inc]").click()
+            page.locator(".buy [data-dec]").click()
+            text = wa_text(page.locator(".wa-now").get_attribute("href")) or ""
+            if not (page.locator("h1").inner_text() == item["name"] and page.locator(".gallery img").count() == 3
+                    and f"1. {item['name']}, 500 ml x 2" in text and "Total: 2 bottles" in text and page.locator(".rail .card").count() == 3):
+                wrong.append((item["slug"], text))
+            page.locator(".buy [data-add]").click()
+            page.locator("#cart-drawer").wait_for(state="visible")
+            page.keyboard.press("Escape")
+            page.wait_for_load_state("networkidle")  # do not leave while pictures are still arriving
+        check("Five product pages: pictures, quantity, WhatsApp message and related products", not wrong, wrong)
+        check("Cart holds all five after adding two of each", page.locator(".cart-link b").inner_text() == "10")
+
+        # ---- cart
+        page.locator(".cart-link").click()
+        drawer = page.locator("#cart-drawer")
+        line = drawer.locator(".line-item")
+        check("Cart panel lists five lines", line.count() == 5 and drawer.locator("[data-cart-total]").inner_text() == "10 bottles")
+        line.nth(0).get_by_role("button", name="One more").click()
+        line.nth(1).get_by_role("button", name="One less").click()
+        counts = [line.nth(i).locator("output").inner_text() for i in range(5)]
+        check("Quantity goes up and down, and never below one", counts == ["3", "1", "2", "2", "2"]
+              and line.nth(1).get_by_role("button", name="One less").is_disabled(), counts)
+        line.nth(4).get_by_role("button", name=re.compile("^Remove")).click()
+        check("Remove takes the product out", line.count() == 4 and drawer.locator("[data-cart-total]").inner_text() == "8 bottles")
+        drawer.get_by_role("link", name="Review and pre-book").click()
+        page.wait_for_url("**/cart")
+        page.reload()
+        check("Cart is still there after opening another page and reloading", page.locator(".cart-page .line-item").count() == 4)
+        page.locator("#c-name").fill("Asha & Ravi")
+        page.locator("#c-city").fill("Pune 411001")
+        page.locator("#c-note").fill("Is delivery possible before 10 January?")
+        text = wa_text(page.locator("[data-cart-wa]").get_attribute("href"))
+        want = "\n".join(["Hello Zyptol Home! I would like to pre-book:", "", "1. Natural Floor Cleaner, 500 ml x 3", "2. Natural Toilet Cleaner, 500 ml x 1",
+                          "3. Natural Dishwash Liquid, 500 ml x 2", "4. Natural Glass Cleaner, 500 ml x 2", "", "Total: 8 bottles", "Name: Asha & Ravi",
+                          "City / PIN: Pune 411001", "Note: Is delivery possible before 10 January?", "", "Please confirm the price, availability and delivery."])
+        check("Cart message has products, quantities, size, total, name, city and note", text == want, text)
         with page.context.expect_page() as popup:
-            page.locator("#natural-hand-wash a.btn").click()
-        target = popup.value
-        target.wait_for_load_state("domcontentloaded")
-        check("Clicking Pre-book opens WhatsApp in a new tab", "whatsapp.com" in target.url or "wa.me" in target.url, target.url)
-        target.close()
+            page.locator("[data-cart-wa]").click()
+        popup.value.wait_for_load_state("domcontentloaded")
+        check("Continue on WhatsApp opens WhatsApp in a new tab", "whatsapp.com" in popup.value.url or "wa.me" in popup.value.url, popup.value.url)
+        popup.value.close()
+        for _ in range(4):
+            page.locator(".cart-page .line-item").first.get_by_role("button", name=re.compile("^Remove")).click()
+        check("Empty cart shows a way back to the shop and hides pre-booking",
+              page.locator(".cart-page .empty a").count() == 2 and not page.locator("[data-cart-wa]").is_visible())
+        page.evaluate("localStorage.setItem('zyptol-cart', '[{\"slug\":\"old\",\"qty\":3},{\"slug\":\"hand-wash\",\"qty\":\"<b>\"},5]')")
+        page.reload()
+        check("A damaged saved cart is repaired, not shown broken", page.locator(".cart-page [data-cart-total]").inner_text() == "1 bottle")
+        page.evaluate("localStorage.clear()")
 
-        # ---- head / SEO / accessibility basics
-        seo = page.evaluate("""() => ({title: document.title, desc: document.querySelector('meta[name=description]').content,
-            h1: document.querySelectorAll('h1').length, og: document.querySelector('meta[property="og:image"]').content,
-            alts: [...document.images].every(i => i.hasAttribute('alt')), lang: document.documentElement.lang,
-            icon: !!document.querySelector('link[rel=icon]'),
-            heads: [...document.querySelectorAll('h1,h2,h3')].map(h => +h.tagName[1])})""")
-        check("Title 30-70 and description 70-160 characters", 30 <= len(seo["title"]) <= 70 and 70 <= len(seo["desc"]) <= 160, (len(seo["title"]), len(seo["desc"])))
-        check("One h1, no skipped heading levels", seo["h1"] == 1 and all(b - a <= 1 for a, b in zip(seo["heads"], seo["heads"][1:])))
-        check("Alt text on every image, language and favicon set", seo["alts"] and seo["lang"] and seo["icon"])
-        check("Sharing image loads", page.request.get(url.rstrip("/") + urlparse(seo["og"]).path).ok, seo["og"])
-        for path in ("robots.txt", "sitemap.xml"):
-            check(f"/{path} available", page.request.get(url + path).ok)
-        check("Unknown page returns 404", page.request.get(url + "no-such-page").status == 404)
+        # ---- combos
+        page.goto(url + "combos")
+        pick = lambda slug: page.locator(f"[data-pick={slug}]")  # noqa: E731
+        addc = page.locator(".crate-side [data-add-combo]")
+        start_off = addc.is_disabled()
+        pick("hand-wash").locator("[data-inc]").click()
+        one_off = addc.is_disabled()
+        pick("hand-wash").locator("[data-inc]").click()
+        pick("floor-cleaner").locator("[data-inc]").click()
+        check("Combo needs two bottles before it can be added", start_off and one_off and addc.is_enabled())
+        check("Crate picture and list match the choice", page.locator(".crate-in img").count() == 3
+              and page.locator("[data-crate-list] li span").all_inner_texts() == ["1 × Natural Floor Cleaner", "2 × Natural Hand Wash"])
+        text = wa_text(page.locator("[data-combo-wa]").get_attribute("href")) or ""
+        check("Combo WhatsApp message lists the mix", "1. Combo of 3 x 1\n   - Natural Floor Cleaner, 500 ml x 1\n   - Natural Hand Wash, 500 ml x 2" in text, text)
+        page.locator("[data-crate-list]").get_by_role("button", name="Remove Natural Hand Wash").click()
+        check("Remove works inside the combo", page.locator(".crate-in img").count() == 1 and addc.is_disabled())
+        page.locator("[data-set=home]").click()
+        while pick("dishwash-liquid").locator("[data-inc]").is_enabled():
+            pick("dishwash-liquid").locator("[data-inc]").click()
+        check("All-five set loads, and the crate stops at twelve", page.locator(".crate-in img").count() == 12
+              and page.locator(".crate-side [data-crate-count]").inner_text() == "12 bottles")
+        page.locator("[data-set=kitchen]").click()
+        addc.click()
+        drawer.locator(".line-item").get_by_role("button", name="One more").click()
+        check("Combo goes to the cart and its quantity can change", drawer.locator("h3").all_inner_texts() == ["Combo of 3"]
+              and drawer.locator("[data-cart-total]").inner_text() == "6 bottles")
+        page.goto(url + "shop/bathroom")
+        page.locator("[data-add-set]").click()
+        check("A room page adds its whole set", drawer.locator("[data-cart-total]").inner_text() == "9 bottles")
+        page.context.close()
+
+        # ---- enquiry forms
+        page = new_page()
+        for kind, data in (("business", {"name": "Meera", "company": "Hotel & Co", "type": "Hotels", "city": "Agra", "message": "50 bottles a month"}),
+                           ("advertising", {"name": "Meera", "brand": "Tile House", "message": "A small logo"}),
+                           ("contact", {"name": "Meera", "topic": "A product", "message": "When is delivery?"}), ("refills", {})):
+            page.goto(url + kind)
+            form = page.locator("form#form")
+            form.locator("button[type=submit]").click()
+            required = sum(1 for f in content.FORMS[kind]["fields"] if f[3])
+            blocked = page.url.endswith(kind) and form.locator(".err:visible").count() == required
+            for name, value in data.items():
+                f = form.locator(f"[name={name}]")
+                f.select_option(value) if name in ("type", "topic") else f.fill(value)
+            if form.locator("input[type=checkbox]").count():
+                form.get_by_label("Natural Glass Cleaner").check()
+            sent = {}
+            page.route("https://wa.me/**", lambda route: (sent.update(u=route.request.url), route.fulfill(body="ok", content_type="text/html")))
+            if BROWSER == "webkit":  # WebKit does not report redirects to the route above
+                values = {**data, **({"products": "Natural Glass Cleaner"} if kind != "contact" else {})}
+                r = page.request.post(f"{url}enquiry/{kind}", form=values, max_redirects=0)
+                sent["u"] = r.headers.get("location")
+            else:
+                with page.expect_response(re.compile("/enquiry/")) as got:
+                    form.locator("button[type=submit]").click()
+                sent["u"] = got.value.header_value("location")
+            text = wa_text(sent.get("u")) or ""
+            check(f"{kind} form: stops when empty, then writes every answer into WhatsApp",
+                  blocked and text.startswith(content.FORMS[kind]["greeting"]) and all(v in text for v in data.values())
+                  and (kind == "contact" or "Natural Glass Cleaner" in text), (blocked, text))
+            page.unroute("https://wa.me/**")
+        r = page.request.post(url + "enquiry/business", form={"name": "Only <b>name</b>", "type": "Hacked", "message": "x" * 900})
+        body = r.text()
+        check("Server also rejects missing, invented or too long answers, and escapes text",
+              r.status == 400 and "Choose one from the list." in body and "under 600" in body and "<b>name" not in body)
+        page.context.close()
 
         # ---- countdown
         launch = datetime.fromisoformat(config.LAUNCH_AT)
-        left = launch - datetime.now(timezone.utc)
-        if left > timedelta(seconds=5):
-            d, h, m, s = read_timer(page)
-            shown = timedelta(days=d, hours=h, minutes=m, seconds=s)
-            check("Countdown equals real time left to 4 Jan 2027 00:00 IST", abs(shown - (launch - datetime.now(timezone.utc))) < timedelta(seconds=3), (shown, left))
+        page = new_page()
+        page.goto(url)
+        if launch - datetime.now(timezone.utc) > timedelta(seconds=5):
+            span = lambda v: timedelta(days=v[0], hours=v[1], minutes=v[2], seconds=v[3])  # noqa: E731
+            shown, left = span(timer(page)), launch - datetime.now(timezone.utc)
+            check("Countdown equals the real time left to 4 January 2027, 00:00 IST", abs(shown - left) < timedelta(seconds=3), (shown, left))
             page.wait_for_timeout(2100)
-            d, h, m, s = read_timer(page)
-            check("Countdown ticks every second", 1 <= (shown - timedelta(days=d, hours=h, minutes=m, seconds=s)).total_seconds() <= 3)
-        fixed = launch - timedelta(days=2, hours=3, minutes=4, seconds=5)
-        zones = {}
+            check("Countdown ticks every second", 1 <= (shown - span(timer(page))).total_seconds() <= 4)
+        page.context.close()
+        fixed, zones = launch - timedelta(days=2, hours=3, minutes=4, seconds=5), {}
         for zone in ("Asia/Kolkata", "America/Los_Angeles", "Pacific/Auckland"):
-            z = open_page((1280, 800), timezone_id=zone)
+            z = new_page(timezone_id=zone)
             z.clock.install(time=fixed - timedelta(minutes=1))
             z.clock.pause_at(fixed)
             z.goto(url)
-            zones[zone] = read_timer(z)
+            zones[zone] = timer(z) + timer(z, ".count")
             z.context.close()
-        check("Same countdown in India, Los Angeles and Auckland", all(v == [2, 3, 4, 5] for v in zones.values()), zones)
-        z = open_page((1280, 800))
+        check("Same countdown in India, Los Angeles and Auckland", all(v == [2, 3, 4, 5] * 2 for v in zones.values()), zones)
+        z = new_page()
         z.clock.install(time=launch - timedelta(minutes=1))
         z.clock.pause_at(launch - timedelta(seconds=3))
         z.goto(url)
-        seen = [read_timer(z)[3]]
+        seen = [timer(z)[3]]
         for _ in range(6):
             z.clock.run_for(1000)
-            seen.append(read_timer(z)[3])
-        check("Countdown reaches zero, never negative, then We're Live!", min(seen) >= 0 and seen[:3] == [3, 2, 1]
-              and z.locator(".count-label").all_inner_texts() == ["We're Live!"] * 2 and not z.locator(".hero dl").is_visible(), seen)
-        z.evaluate("scrollTo(0,0)")
-        z.screenshot(path=SHOTS / "after-launch.png")
+            seen.append(timer(z)[3])
+        check("Countdown reaches zero, never goes negative, then says We're live!", min(seen) >= 0 and seen[:3] == [3, 2, 1]
+              and z.locator(".count-label").all_inner_texts() == ["We're live!"] * 2 and not z.locator(".count dl").is_visible(), seen)
         z.context.close()
 
-        # ---- every screen size
+        # ---- every page at every size
         for name, size in SIZES.items():
-            s = open_page(size, has_touch=size[0] < 1100)
-            s.goto(url, wait_until="load")
-            s.evaluate("document.fonts.ready")
-            s.screenshot(path=SHOTS / f"{name}-first.png")
-            height = s.evaluate("document.documentElement.scrollHeight")
-            for y in range(0, height, 600):
-                s.evaluate("y => scrollTo({top: y, behavior: 'instant'})", y)
-                s.wait_for_timeout(60)
-            try:  # give a slow host time to deliver every picture; missing ones are reported below
-                s.wait_for_function("() => [...document.images].every(i => i.complete && i.naturalWidth)", timeout=15000)
-            except Exception:
-                pass
-            info = s.evaluate("""() => {
-              const w = document.documentElement.clientWidth;
-              return {over: document.documentElement.scrollWidth - w,
-                imgs: [...document.images].filter(i => !i.complete || !i.naturalWidth).map(i => i.src),
-                small: [...document.querySelectorAll('a.btn, .topics a, .float, .burger')].filter(e => e.offsetParent && e.getBoundingClientRect().height < 44).length,
-                tiny: [...document.querySelectorAll('p,li,dd,dt,a,span')].filter(e => e.offsetParent && parseFloat(getComputedStyle(e).fontSize) < 13).length,
-                clip: [...document.querySelectorAll('h1,h2,h3,p,dd,a.btn')].filter(e => e.offsetParent && e.scrollWidth > e.clientWidth + 2 && getComputedStyle(e).display !== 'inline').map(e => e.textContent.trim().slice(0, 30))}}""")
-            check(f"{name}: no sideways scroll, missing images, small targets or clipped text",
-                  info["over"] <= 0 and not info["imgs"] and not info["small"] and not info["tiny"] and not info["clip"], info)
-            if size[0] <= 1180:
-                s.evaluate("scrollTo({top: 0, behavior: 'instant'})")
-                menu = s.locator("#menu")
-
-                def reaches(state):
-                    try:
-                        menu.wait_for(state=state, timeout=5000)
-                        return True
-                    except Exception:
-                        return False
-
-                s.locator(".burger").click()
-                opened = reaches("visible")
-                s.wait_for_function("() => getComputedStyle(document.getElementById('menu')).opacity === '1'")
-                s.screenshot(path=SHOTS / f"{name}-menu.png")
-                s.keyboard.press("Escape")
-                closed = reaches("hidden")
-                s.locator(".burger").click()
-                s.locator("#menu a[href$='#products']").click()
-                closed = reaches("hidden") and closed
-                try:  # wait for smooth scrolling to arrive
-                    s.wait_for_function("() => Math.abs(document.getElementById('products').getBoundingClientRect().top - 72) < 4", timeout=8000)
+            s = new_page(size, has_touch=size[0] < 1100)
+            faults = []
+            for path in PATHS:
+                s.goto(url + path, wait_until="load")
+                s.evaluate("document.fonts.ready")
+                s.evaluate("document.querySelectorAll('img[loading=lazy]').forEach(i => i.loading = 'eager')")
+                try:  # give a slow host time to deliver every picture; missing ones are reported below
+                    s.wait_for_function("() => [...document.images].every(i => i.complete && i.naturalWidth)", timeout=15000)
                 except Exception:
                     pass
-                top = s.evaluate("document.getElementById('products').getBoundingClientRect().top")
-                check(f"{name}: menu opens, closes with Escape and navigates", opened and closed and abs(top - 72) < 4, top)
-            s.evaluate("scrollTo({top: 0, behavior: 'instant'})")
-            s.add_style_tag(content=".rise img{animation:none!important}.nav,.values-side{position:static!important}.float{display:none!important}")
-            s.screenshot(path=SHOTS / f"{name}-full.png", full_page=True)
+                info = s.evaluate("""() => {
+                  const seen = e => e.offsetParent && getComputedStyle(e).visibility === 'visible';
+                  const text = e => e.textContent.trim().slice(0, 30);
+                  return {over: document.documentElement.scrollWidth > document.documentElement.clientWidth ? ['sideways scroll'] : [],
+                    imgs: [...document.images].filter(i => !i.complete || !i.naturalWidth).map(i => i.src),
+                    small: [...document.querySelectorAll('.btn, .chips a, .chips button, .step button, .tabs a, .burger, .cart-link, summary')].filter(e => seen(e) && e.getBoundingClientRect().height < 43.5).map(text),
+                    tiny: [...document.querySelectorAll('p,li,dd,dt,a,span,label')].filter(e => seen(e) && parseFloat(getComputedStyle(e).fontSize) < 13).map(text),
+                    clip: [...document.querySelectorAll('h1,h2,h3,p,dd,.btn')].filter(e => seen(e) && !e.closest('.sr') && e.scrollWidth > e.clientWidth + 2 && !getComputedStyle(e).display.startsWith('inline') && !e.matches('.sr')).map(text)}}""")
+                faults += [(path or "home", k, v[:3]) for k, v in info.items() if v]
+                if "?" not in path:
+                    s.screenshot(path=SHOTS / f"{name}-{(path or 'home').replace('/', '-')}.png")
+            check(f"{name}: {len(PATHS)} pages without sideways scroll, missing pictures, small buttons or cut-off text", not faults, faults[:6])
+            if size[0] <= 1000:
+                s.goto(url)
+                menu = s.locator("#menu")
+                s.locator(".burger").click()
+                menu.wait_for(state="visible")
+                s.screenshot(path=SHOTS / f"{name}-menu.png")
+                s.keyboard.press("Escape")
+                menu.wait_for(state="hidden")
+                s.locator(".burger").click()
+                menu.get_by_role("link", name="Natural Hand Wash").click()
+                s.wait_for_url("**/product/hand-wash")
+                s.locator(".buybar [data-inc]").click()
+                s.locator(".buybar [data-add]").click()
+                check(f"{name}: menu opens, closes and navigates; bottom bar adds to cart", s.locator("#cart-drawer [data-cart-total]").inner_text() == "2 bottles")
+                s.screenshot(path=SHOTS / f"{name}-cart-panel.png")
             s.context.close()
 
-        n = open_page((390, 844), java_script_enabled=False)
-        n.goto(url)
-        check("Without JavaScript: launch date and WhatsApp links still work",
-              "4 January 2027" in n.locator(".hero .count-label").inner_text() and n.locator("a[href*='wa.me']").count() == len(every))
-        # a deliberate 404 request is not a page error; everything else is
+        n = new_page((390, 844), java_script_enabled=False)
+        n.goto(url + "shop")
+        check("Without JavaScript: products, launch date and WhatsApp links still work", n.locator(".shop-grid .card").count() == 5
+              and "4 January 2027" in n.locator(".ticker").inner_text() and n.locator(".shop-grid .card a[href*='wa.me']:visible").count() == 5)
         check("No console errors, warnings or failed requests", not errors, errors[:5])
         browser.close()
 

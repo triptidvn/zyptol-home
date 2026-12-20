@@ -1,160 +1,270 @@
 {
- "hero/hero": {
-  "w": 2160,
-  "h": 1215,
+ "hero/line": {
+  "w": 2400,
+  "h": 1000,
   "widths": [
-   480,
+   360,
+   540,
    800,
    1200,
    1600,
-   2160
+   2400
   ]
  },
- "hero/hero-mobile": {
+ "hero/line-mobile": {
   "w": 1080,
-  "h": 945,
-  "widths": [
-   480,
-   800,
-   1080
-  ]
- },
- "hero/collection": {
-  "w": 1800,
-  "h": 990,
-  "widths": [
-   480,
-   800,
-   1200,
-   1600,
-   1800
-  ]
- },
- "products/natural-floor-cleaner": {
-  "w": 1080,
-  "h": 1350,
-  "widths": [
-   480,
-   800,
-   1080
-  ]
- },
- "products/natural-toilet-cleaner": {
-  "w": 1080,
-  "h": 1350,
-  "widths": [
-   480,
-   800,
-   1080
-  ]
- },
- "products/natural-dishwash-liquid": {
-  "w": 1080,
-  "h": 1350,
-  "widths": [
-   480,
-   800,
-   1080
-  ]
- },
- "products/natural-glass-cleaner": {
-  "w": 1080,
-  "h": 1350,
-  "widths": [
-   480,
-   800,
-   1080
-  ]
- },
- "products/natural-hand-wash": {
-  "w": 1080,
-  "h": 1350,
-  "widths": [
-   480,
-   800,
-   1080
-  ]
- },
- "lifestyle/living-room": {
-  "w": 1620,
-  "h": 1080,
-  "widths": [
-   480,
-   800,
-   1200,
-   1600,
-   1620
-  ]
- },
- "lifestyle/kitchen": {
-  "w": 1350,
-  "h": 1080,
-  "widths": [
-   480,
-   800,
-   1200,
-   1350
-  ]
- },
- "lifestyle/bathroom": {
-  "w": 1350,
-  "h": 1080,
-  "widths": [
-   480,
-   800,
-   1200,
-   1350
-  ]
- },
- "sustainability/botanical": {
-  "w": 1620,
-  "h": 1080,
-  "widths": [
-   480,
-   800,
-   1200,
-   1600,
-   1620
-  ]
- },
- "sustainability/water": {
-  "w": 1620,
   "h": 900,
   "widths": [
-   480,
-   800,
-   1200,
-   1600,
-   1620
-  ]
- },
- "partnerships/packaging": {
-  "w": 1350,
-  "h": 1080,
-  "widths": [
-   480,
-   800,
-   1200,
-   1350
-  ]
- },
- "partnerships/ad-placement": {
-  "w": 1080,
-  "h": 1350,
-  "widths": [
-   480,
+   360,
+   540,
    800,
    1080
   ]
  },
- "partnerships/brand-partners": {
-  "w": 1440,
-  "h": 990,
+ "rooms/kitchen": {
+  "w": 1500,
+  "h": 1200,
   "widths": [
-   480,
+   360,
+   540,
+   800,
+   1200,
+   1500
+  ]
+ },
+ "rooms/bathroom": {
+  "w": 1500,
+  "h": 1200,
+  "widths": [
+   360,
+   540,
+   800,
+   1200,
+   1500
+  ]
+ },
+ "rooms/living-space": {
+  "w": 1620,
+  "h": 1080,
+  "widths": [
+   360,
+   540,
+   800,
+   1200,
+   1620
+  ]
+ },
+ "combos/crate": {
+  "w": 1440,
+  "h": 1080,
+  "widths": [
+   360,
+   540,
    800,
    1200,
    1440
   ]
+ },
+ "refills/pouch": {
+  "w": 1260,
+  "h": 1080,
+  "widths": [
+   360,
+   540,
+   800,
+   1260
+  ]
+ },
+ "business/bulk": {
+  "w": 1620,
+  "h": 1080,
+  "widths": [
+   360,
+   540,
+   800,
+   1200,
+   1620
+  ]
+ },
+ "partnerships/advert": {
+  "w": 1350,
+  "h": 1080,
+  "widths": [
+   360,
+   540,
+   800,
+   1200,
+   1350
+  ]
+ },
+ "products/floor-cleaner-studio": {
+  "w": 1080,
+  "h": 1350,
+  "widths": [
+   360,
+   540,
+   800,
+   1080
+  ]
+ },
+ "products/floor-cleaner-detail": {
+  "w": 1080,
+  "h": 1350,
+  "widths": [
+   360,
+   540,
+   800,
+   1080
+  ]
+ },
+ "products/floor-cleaner-home": {
+  "w": 1080,
+  "h": 1350,
+  "widths": [
+   360,
+   540,
+   800,
+   1080
+  ]
+ },
+ "products/toilet-cleaner-studio": {
+  "w": 1080,
+  "h": 1350,
+  "widths": [
+   360,
+   540,
+   800,
+   1080
+  ]
+ },
+ "products/toilet-cleaner-detail": {
+  "w": 1080,
+  "h": 1350,
+  "widths": [
+   360,
+   540,
+   800,
+   1080
+  ]
+ },
+ "products/toilet-cleaner-home": {
+  "w": 1080,
+  "h": 1350,
+  "widths": [
+   360,
+   540,
+   800,
+   1080
+  ]
+ },
+ "products/dishwash-liquid-studio": {
+  "w": 1080,
+  "h": 1350,
+  "widths": [
+   360,
+   540,
+   800,
+   1080
+  ]
+ },
+ "products/dishwash-liquid-detail": {
+  "w": 1080,
+  "h": 1350,
+  "widths": [
+   360,
+   540,
+   800,
+   1080
+  ]
+ },
+ "products/dishwash-liquid-home": {
+  "w": 1080,
+  "h": 1350,
+  "widths": [
+   360,
+   540,
+   800,
+   1080
+  ]
+ },
+ "products/glass-cleaner-studio": {
+  "w": 1080,
+  "h": 1350,
+  "widths": [
+   360,
+   540,
+   800,
+   1080
+  ]
+ },
+ "products/glass-cleaner-detail": {
+  "w": 1080,
+  "h": 1350,
+  "widths": [
+   360,
+   540,
+   800,
+   1080
+  ]
+ },
+ "products/glass-cleaner-home": {
+  "w": 1080,
+  "h": 1350,
+  "widths": [
+   360,
+   540,
+   800,
+   1080
+  ]
+ },
+ "products/hand-wash-studio": {
+  "w": 1080,
+  "h": 1350,
+  "widths": [
+   360,
+   540,
+   800,
+   1080
+  ]
+ },
+ "products/hand-wash-detail": {
+  "w": 1080,
+  "h": 1350,
+  "widths": [
+   360,
+   540,
+   800,
+   1080
+  ]
+ },
+ "products/hand-wash-home": {
+  "w": 1080,
+  "h": 1350,
+  "widths": [
+   360,
+   540,
+   800,
+   1080
+  ]
+ },
+ "products/floor-cleaner-cut": {
+  "w": 190,
+  "h": 520
+ },
+ "products/toilet-cleaner-cut": {
+  "w": 232,
+  "h": 520
+ },
+ "products/dishwash-liquid-cut": {
+  "w": 157,
+  "h": 520
+ },
+ "products/glass-cleaner-cut": {
+  "w": 186,
+  "h": 520
+ },
+ "products/hand-wash-cut": {
+  "w": 186,
+  "h": 520
  }
 }

@@ -1,79 +1,211 @@
-"""Website copy that repeats (products, values, enquiry types).
+"""Everything the website says about products, rooms, combos and enquiries.
 
-Keep product text to purpose and use. Prices, pack sizes, ingredients, certifications
-and performance claims must only be added once Zyptol has confirmed them.
+A value of None means "not confirmed by Zyptol yet". The pages then show an honest
+placeholder. Type the confirmed value here and every page updates.
 """
+
+PRICE_PENDING = "Price at launch"
 
 PRODUCTS = [
     {
-        "slug": "natural-floor-cleaner",
+        "slug": "floor-cleaner",
         "name": "Natural Floor Cleaner",
-        "short": "Floor Cleaner",
-        "intro": "For the floors that see everything: school shoes, spilled chai and bare feet on a Sunday morning.",
-        "use": "Everyday floor cleaning and home hygiene",
-        "image": "products/natural-floor-cleaner",
-        "alt": "Illustrative sage green Zyptol Homes Natural Floor Cleaner bottle standing on a sunlit herringbone wood floor",
+        "short": "Floor",
+        "colour": "floor",
+        "line": "For every room you walk through",
+        "intro": "School shoes, spilled chai, bare feet on a Sunday morning. Floors see all of it. This is the bottle for the daily mop and the quick wipe in between.",
+        "where": ["Living room and bedrooms", "Kitchen floor", "Hallways and entrances"],
+        "goes_with": ["glass-cleaner", "dishwash-liquid", "hand-wash"],
+        "size": "500 ml",
+        "price": None,        # for example 199
+        "directions": None,   # text from the approved label
+        "ingredients": None,  # text from the approved label
+        "refill": None,       # True once a refill pack is confirmed
     },
     {
-        "slug": "natural-toilet-cleaner",
+        "slug": "toilet-cleaner",
         "name": "Natural Toilet Cleaner",
-        "short": "Toilet Cleaner",
-        "intro": "For the job nobody loves and every home needs, as part of the regular bathroom routine.",
-        "use": "Everyday toilet-cleaning requirements",
-        "image": "products/natural-toilet-cleaner",
-        "alt": "Illustrative forest green Zyptol Homes Natural Toilet Cleaner bottle with an angled neck in a bright tiled bathroom",
+        "short": "Toilet",
+        "colour": "toilet",
+        "line": "For the job nobody loves",
+        "intro": "Nobody's favourite chore, and every home has it. Keep the blue bottle in the bathroom and it is there when cleaning day comes round.",
+        "where": ["Toilet bowl", "Home and guest bathrooms"],
+        "goes_with": ["hand-wash", "glass-cleaner", "floor-cleaner"],
+        "size": "500 ml",
+        "price": None,
+        "directions": None,
+        "ingredients": None,
+        "refill": None,
     },
     {
-        "slug": "natural-dishwash-liquid",
+        "slug": "dishwash-liquid",
         "name": "Natural Dishwash Liquid",
-        "short": "Dishwash Liquid",
-        "intro": "Kept beside the sink for breakfast plates, dinner pans and everything in between.",
-        "use": "Everyday dishwashing and kitchen cleaning",
-        "image": "products/natural-dishwash-liquid",
-        "alt": "Illustrative leaf green Zyptol Homes Natural Dishwash Liquid bottle on a kitchen counter beside stacked plates",
+        "short": "Dish",
+        "colour": "dish",
+        "line": "For plates, pans and tiffins",
+        "intro": "Breakfast plates, the kadhai from dinner, tomorrow's tiffin. This one lives beside the sink, ready after every meal.",
+        "where": ["Plates, bowls and glasses", "Pans and cooking vessels", "Tiffins and bottles"],
+        "goes_with": ["hand-wash", "floor-cleaner", "glass-cleaner"],
+        "size": "500 ml",
+        "price": None,
+        "directions": None,
+        "ingredients": None,
+        "refill": None,
     },
     {
-        "slug": "natural-glass-cleaner",
+        "slug": "glass-cleaner",
         "name": "Natural Glass Cleaner",
-        "short": "Glass Cleaner",
-        "intro": "For the surfaces that bring the light in, from the bathroom mirror to the balcony door.",
-        "use": "Glass surfaces, mirrors and windows",
-        "image": "products/natural-glass-cleaner",
-        "alt": "Illustrative clear Zyptol Homes Natural Glass Cleaner spray bottle on an oak sill in front of a bright window",
+        "short": "Glass",
+        "colour": "glass",
+        "line": "For mirrors, windows and table tops",
+        "intro": "Small fingerprints on the balcony door, splashes on the bathroom mirror. For the surfaces that are supposed to let the light in.",
+        "where": ["Windows and balcony doors", "Mirrors", "Glass table tops"],
+        "goes_with": ["floor-cleaner", "toilet-cleaner", "hand-wash"],
+        "size": "500 ml",
+        "price": None,
+        "directions": None,
+        "ingredients": None,
+        "refill": None,
     },
     {
-        "slug": "natural-hand-wash",
+        "slug": "hand-wash",
         "name": "Natural Hand Wash",
-        "short": "Hand Wash",
-        "intro": "Kept by the basin for before meals, after play and every time you come home.",
-        "use": "Everyday handwashing and personal hygiene",
-        "image": "products/natural-hand-wash",
-        "alt": "Illustrative beige Zyptol Homes Natural Hand Wash pump bottle beside a stone washbasin and folded towels",
+        "short": "Hands",
+        "colour": "hand",
+        "line": "For every basin at home",
+        "intro": "Before meals, after play, and the minute you walk in. Keep one at the kitchen sink and one by the basin.",
+        "where": ["Bathroom basin", "Kitchen sink", "Guest washroom"],
+        "goes_with": ["dishwash-liquid", "toilet-cleaner", "floor-cleaner"],
+        "size": "500 ml",
+        "price": None,
+        "directions": None,
+        "ingredients": None,
+        "refill": None,
     },
+]
+BY_SLUG = {p["slug"]: p for p in PRODUCTS}
+
+ROOMS = [
+    {
+        "slug": "kitchen",
+        "name": "Kitchen",
+        "title": "The kitchen",
+        "intro": "The sink, the counter crowd and the floor under it all.",
+        "image": "rooms/kitchen",
+        "alt": "Kitchen with navy cupboards, the lime dishwash bottle and the pink hand wash beside the sink",
+        "items": {"dishwash-liquid": "Beside the sink, for after every meal", "hand-wash": "For before and after cooking", "floor-cleaner": "For the floor where everything lands"},
+    },
+    {
+        "slug": "bathroom",
+        "name": "Bathroom",
+        "title": "The bathroom",
+        "intro": "Three bottles for the smallest, busiest room in the house.",
+        "image": "rooms/bathroom",
+        "alt": "Bathroom with pink tiles and a round mirror, the pink hand wash and blue toilet cleaner beside the basin",
+        "items": {"toilet-cleaner": "For the toilet, on cleaning day", "hand-wash": "For the basin, all day", "glass-cleaner": "For the mirror above it"},
+    },
+    {
+        "slug": "living-space",
+        "name": "Living space",
+        "title": "Living space",
+        "intro": "Floors and glass, in the rooms where people actually sit down.",
+        "image": "rooms/living-space",
+        "alt": "Sunlit living room with the orange floor cleaner and blue glass cleaner on a low wooden bench",
+        "items": {"floor-cleaner": "For living room, bedroom and hallway floors", "glass-cleaner": "For windows, mirrors and table tops"},
+    },
+]
+ROOM_BY_SLUG = {r["slug"]: r for r in ROOMS}
+
+NEEDS = [
+    {"key": "dishes", "name": "Dishes in the sink", "items": ["dishwash-liquid"]},
+    {"key": "floors", "name": "Footprints on the floor", "items": ["floor-cleaner"]},
+    {"key": "glass", "name": "Smudges on glass", "items": ["glass-cleaner"]},
+    {"key": "toilet", "name": "Toilet cleaning day", "items": ["toilet-cleaner"]},
+    {"key": "hands", "name": "Hands before dinner", "items": ["hand-wash"]},
+]
+
+# Starting points for the combo builder. They carry no price or discount.
+SETS = [
+    {"key": "kitchen", "name": "Kitchen trio", "items": ["dishwash-liquid", "hand-wash", "floor-cleaner"]},
+    {"key": "bathroom", "name": "Bathroom trio", "items": ["toilet-cleaner", "glass-cleaner", "hand-wash"]},
+    {"key": "home", "name": "All five", "items": [p["slug"] for p in PRODUCTS]},
+]
+
+REASONS = [
+    ("One bottle, one job", "Five clear names. Nothing to decode under the sink."),
+    ("Colour does the sorting", "Orange is floors, blue is the toilet. Anyone at home can fetch the right one."),
+    ("Nature sets the direction", "Our range is nature-inspired, and it shapes what we choose to make."),
+    ("We say only what is confirmed", "Prices, ingredients and directions appear here when they are final."),
 ]
 
 VALUES = [
-    ("Cleanliness", "A clean home is where comfort starts. It is the reason each product exists."),
-    ("Responsibility", "We think about the choices behind a product, and speak about them plainly."),
-    ("Convenience", "Five products, each with one clear job. Nothing to decode under the sink."),
-    ("Nature-inspired living", "Nature guides our direction, our colours and the way we want a home to feel."),
-    ("Customer satisfaction", "Ask us what you like on WhatsApp, then decide in your own time."),
+    ("Cleanliness", "A clean home is where comfort starts. It is why each product exists."),
+    ("Responsibility", "We think about the choices behind a product, and talk about them plainly."),
+    ("Convenience", "Each bottle has one job and a name that says so."),
+    ("Nature-inspired living", "Nature guides our direction and how we want a home to feel."),
+    ("Customer satisfaction", "Ask us anything on WhatsApp, then decide in your own time."),
     ("Modern home care", "Practical products for the way homes work today."),
 ]
 
-BUSINESS_SEGMENTS = [
-    ("Offices", "Shared desks, pantries and washrooms"),
-    ("Hotels", "Guest rooms, lobbies and housekeeping"),
-    ("Restaurants", "Kitchens, dining areas and hand-wash points"),
-    ("Institutions", "Schools, clinics and public facilities"),
-    ("Commercial spaces", "Shops, studios and managed buildings"),
+SEGMENTS = [
+    ("Offices", "Desks, pantries and washrooms"),
+    ("Hotels", "Guest rooms and housekeeping"),
+    ("Restaurants", "Kitchens, dining areas and basins"),
+    ("Institutions", "Schools, clinics and public buildings"),
+    ("Shops and studios", "Glass fronts and busy floors"),
 ]
 
+# Enquiry forms. Each answer is written into a WhatsApp message; nothing is stored on the website.
+# Field: name, label, type, required, options (for select and checks)
+PRODUCT_NAMES = [p["name"] for p in PRODUCTS]
+FORMS = {
+    "business": {
+        "page": "business",
+        "greeting": "Hello Zyptol Home! I have a bulk / commercial enquiry.",
+        "button": "Continue on WhatsApp",
+        "fields": [
+            ("name", "Your name", "text", True, None),
+            ("company", "Business name", "text", True, None),
+            ("type", "Type of place", "select", True, [s[0] for s in SEGMENTS] + ["Distributor or retailer", "Something else"]),
+            ("city", "City", "text", True, None),
+            ("products", "Products you need", "checks", False, PRODUCT_NAMES),
+            ("message", "Quantity and anything else we should know", "textarea", True, None),
+        ],
+    },
+    "advertising": {
+        "page": "advertising",
+        "greeting": "Hello Zyptol Home! I am interested in advertising on your product labels.",
+        "button": "Continue on WhatsApp",
+        "fields": [
+            ("name", "Your name", "text", True, None),
+            ("brand", "Brand name", "text", True, None),
+            ("website", "Website or Instagram", "text", False, None),
+            ("products", "Bottles that would suit your brand", "checks", False, PRODUCT_NAMES),
+            ("message", "What would you like people to see?", "textarea", True, None),
+        ],
+    },
+    "contact": {
+        "page": "contact",
+        "greeting": "Hello Zyptol Home! I have a question.",
+        "button": "Continue on WhatsApp",
+        "fields": [
+            ("name", "Your name", "text", True, None),
+            ("topic", "What is it about?", "select", True, ["A product", "My pre-booking", "Combos or refills", "Business supply", "Advertising", "Something else"]),
+            ("message", "Your message", "textarea", True, None),
+        ],
+    },
+    "refills": {
+        "page": "refills",
+        "greeting": "Hello Zyptol Home! Please tell me when refills are confirmed.",
+        "button": "Tell me on WhatsApp",
+        "fields": [
+            ("products", "Which bottles would you refill?", "checks", True, PRODUCT_NAMES),
+            ("name", "Your name", "text", False, None),
+        ],
+    },
+}
+
 MESSAGES = {
-    "product": "Hello Zyptol Home! I am interested in pre-booking your {name}. Please share more details about the product and availability.",
-    "prebook": "Hello Zyptol Home! I would like to pre-book from your launch range. Please share more details about the products and availability.",
-    "range": "Hello Zyptol Home! I am interested in pre-booking all five launch products: {names}. Please share more details about the products and availability.",
-    "general": "Hello Zyptol Home! I have a question about your brand and products.",
-    "business": "Hello Zyptol Home! I have a business enquiry about bulk or commercial supply. Please share more details about your products and availability.",
-    "partnership": "Hello Zyptol Home! My brand is interested in advertising on your product packaging. Please share more details about partnership opportunities.",
+    "product": "Hello Zyptol Home! I would like to pre-book:\n\n1. {name}, {size} x 1\n\nPlease confirm the price, availability and delivery.",
+    "general": "Hello Zyptol Home! I have a question about your products.",
 }

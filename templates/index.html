@@ -6,13 +6,76 @@
 </script>
 {% endblock %}
 {% block content %}
-{% include 'partials/hero.html' %}
-{% include 'partials/about.html' %}
-{% include 'partials/products.html' %}
-{% include 'partials/countdown.html' %}
-{% include 'partials/values.html' %}
-{% include 'partials/sustainability.html' %}
-{% include 'partials/business.html' %}
-{% include 'partials/partnerships.html' %}
-{% include 'partials/contact.html' %}
+<section class="hero">
+  <div class="wrap hero-top">
+    <h1>Clean comes in five colours.</h1>
+    <div class="hero-text">
+      <p class="lead">One bottle for floors, one for the toilet, one each for dishes, glass and hands. Zyptol Home launches on {{ cfg.LAUNCH_LABEL }}.</p>
+      <p class="btns"><a class="btn" href="{{ url_for('shop') }}">Shop the five</a><a class="btn line" href="{{ url_for('combos') }}">Build a combo</a></p>
+    </div>
+  </div>
+  <div class="lineup">
+    {% set wide = images['hero/line'] %}{% set tall = images['hero/line-mobile'] %}
+    <picture>
+      <source media="(max-width: 700px)" srcset="{{ ui.srcset('hero/line-mobile') }}" sizes="100vw" width="{{ tall.w }}" height="{{ tall.h }}">
+      <img src="{{ asset('images/hero/line-1200.webp') }}" srcset="{{ ui.srcset('hero/line') }}" sizes="100vw" width="{{ wide.w }}" height="{{ wide.h }}" alt="The five Zyptol Home bottles in a row, each on its own colour: orange floor cleaner, blue toilet cleaner, lime dishwash liquid, sky blue glass cleaner and pink hand wash" fetchpriority="high">
+    </picture>
+    <ul>{% for p in content.PRODUCTS %}<li><a href="{{ url_for('product', slug=p.slug) }}" aria-label="{{ p.name }}"><span>{{ p.short }}</span></a></li>{% endfor %}</ul>
+  </div>
+</section>
+
+<section class="sec wrap">
+  <div class="sec-head"><h2>The launch five</h2><p>All in 500 ml. Add what you need and pre-book the lot in one WhatsApp message.</p><a class="more" href="{{ url_for('shop') }}">See the shop {{ ui.icon('arrow') }}</a></div>
+  <div class="grid five">{% for p in content.PRODUCTS %}{{ ui.card(p, '(max-width: 700px) 46vw, (max-width: 1100px) 30vw, 19vw') }}{% endfor %}</div>
+</section>
+
+<section class="rooms wrap" aria-labelledby="rooms-h">
+  <h2 id="rooms-h">Go room by room</h2>
+  <div class="rooms-grid">
+    {% for r in content.ROOMS %}
+    <a class="room" href="{{ url_for('room', slug=r.slug) }}">{{ ui.img(r.image, '', '(max-width: 900px) 100vw, 58vw' if loop.first else '(max-width: 900px) 100vw, 40vw') }}<span class="tag"><strong>{{ r.name }}</strong>{{ r['items']|length }} bottles {{ ui.icon('arrow') }}</span></a>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="needs">
+  <div class="wrap needs-in">
+    <h2>What needs cleaning?</h2>
+    <ul>{% for n in content.NEEDS %}{% set p = content.BY_SLUG[n['items'][0]] %}
+      <li><a class="c-{{ p.colour }}" href="{{ url_for('product', slug=p.slug) }}"><span>{{ n.name }}</span><em>{{ p.name }}</em>{{ ui.icon('arrow') }}</a></li>{% endfor %}
+    </ul>
+  </div>
+</section>
+
+<section class="split combo-split">
+  <div class="split-pic">{{ ui.img('combos/crate', 'A cardboard crate holding the five Zyptol Home bottles, on a lime background', '(max-width: 900px) 100vw, 55vw') }}</div>
+  <div class="split-text">
+    <h2>Fill a crate.</h2>
+    <p class="lead">Two kitchens, three bathrooms, one big house? Pick the bottles and how many of each, then pre-book them as one combo.</p>
+    <ul class="sets">{% for s in content.SETS %}<li><a href="{{ url_for('combos', set=s.key) }}"><strong>{{ s.name }}</strong><span>{% for i in s['items'] %}<i class="dot c-{{ content.BY_SLUG[i].colour }}"></i>{% endfor %}</span></a></li>{% endfor %}</ul>
+    <a class="btn lime" href="{{ url_for('combos') }}">Build your own</a>
+  </div>
+</section>
+
+<section class="sec wrap story">
+  <p class="story-big">Zyptol already makes cleaning and hygiene products. <span>Zyptol Home is our range for the place you clean most: your own.</span></p>
+  <dl class="reasons">{% for t, d in content.REASONS %}<div><dt>{{ t }}</dt><dd>{{ d }}</dd></div>{% endfor %}</dl>
+  <a class="more" href="{{ url_for('about') }}">Read about us {{ ui.icon('arrow') }}</a>
+</section>
+
+<section class="refill-strip">
+  <div class="wrap">
+    <div class="refill-text"><h2>Keep the bottle. Refill the rest.</h2><p>That is where we want to go. Refill packs are not on sale yet, and you can tell us which one you would use first.</p><a class="btn" href="{{ url_for('refills') }}">See the refill plan</a></div>
+    {{ ui.img('refills/pouch', 'Concept design of a pink refill pouch beside a hand wash bottle', '(max-width: 900px) 100vw, 46vw') }}
+  </div>
+</section>
+
+<section class="launch">
+  <div class="wrap">{{ ui.countdown('count') }}<p class="launch-note"><span>Midnight, India time. Pre-book now and we will confirm price, stock and delivery with you on WhatsApp.</span><a class="btn" href="{{ url_for('shop') }}">Pre-book now</a></p></div>
+</section>
+
+<section class="sec wrap pair">
+  <a class="panel" href="{{ url_for('business') }}">{{ ui.img('business/bulk', 'Rows of Zyptol Home bottles on a dark blue background', '(max-width: 900px) 100vw, 58vw') }}<h2>Cleaning for more than one home?</h2><p>Offices, hotels, restaurants and institutions can ask us about bulk supply.</p><span class="more">Business supply {{ ui.icon('arrow') }}</span></a>
+  <a class="panel" href="{{ url_for('advertising') }}">{{ ui.img('partnerships/advert', 'Three bottles with label space marked Your brand here', '(max-width: 900px) 100vw, 40vw') }}<h2>Your brand on our label</h2><p>Reserve a space on a bottle people keep by the sink.</p><span class="more">Advertise with us {{ ui.icon('arrow') }}</span></a>
+</section>
 {% endblock %}
